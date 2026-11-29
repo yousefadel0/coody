@@ -7,10 +7,11 @@ import { Bubble } from "../mascot/Bubble";
 import { useMascot } from "../mascot/useMascot";
 import { canShareFile, copyText, downloadFile, shareFile } from "../lib/share";
 import { toast } from "../lib/toast";
-import { detectInApp } from "../lib/env";
+import { detectInApp, detectOS } from "../lib/env";
 import { fmtSize } from "../lib/format";
 import { confetti, vibrate } from "../lib/fx";
 import { track } from "../lib/analytics";
+import { renderStory, type StorySpec } from "../lib/story";
 
 /* ---------------- segmented control ---------------- */
 export function Segment<T extends string>({ label, sub, value, options, onChange }: { label: string; sub?: string; value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
@@ -127,6 +128,122 @@ export function WorkingStage({ title, lines, frac, file }: { title: string; line
   );
 }
 
+/* ---------------- result header: celebrating glass + catchphrase ---------------- */
+export function ResultHero({ title, stats, celebrate = true }: { title: string; stats: string[]; celebrate?: boolean }) {
+  useEffect(() => {
+    if (!celebrate) return;
+    confetti();
+    vibrate([20, 60, 30]);
+  }, []);
+  return (
+    <div class="result-hero">
+      <Mascot mood="success" size={180} />
+      <h2 class="result-title display">{title}</h2>
+      <div class="result-stats">
+        {stats.map((s) => (
+          <span class="chip" key={s}>
+            {s}
+          </span>
+        ))}
+      </div>
+      <p class="catchphrase">☕ {ar.brand.catchphrase}</p>
+    </div>
+  );
+}
+
+/* ---------------- story card: preview, "show names" switch, share ---------------- */
+export function StoryShare({ toolId, build, fileName }: { toolId: string; build: (showNames: boolean) => StorySpec; fileName: string }) {
+  const [names, setNames] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let alive = true;
+    let made = "";
+    setFile(null);
+    renderStory(build(names)).then((blob) => {
+      if (!alive) return;
+      made = URL.createObjectURL(blob);
+      setUrl(made);
+      setFile(new File([blob], fileName, { type: "image/png" }));
+    });
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [names]);
+  return (
+    <div class="card story-card">
+      <div class="story-row">
+        <div class="story-preview">{url ? <img src={url} alt={ar.story.previewAlt} width={1080} height={1920} /> : <span class="story-wait" />}</div>
+        <div class="story-side">
+          <h3 class="card-title">{ar.story.title}</h3>
+          <p class="card-sub">{ar.story.sub}</p>
+          <Switch label={ar.story.showNames} sub={ar.story.showNamesSub} checked={names} onChange={setNames} />
+        </div>
+      </div>
+      <button
+        class="btn btn--ok"
+        disabled={!file}
+        onClick={async () => {
+          if (!file) return;
+          track("share_click", { tool: toolId, what: "story", names });
+          if (canShareFile(file) && (await shareFile(file, ar.story.title)) !== "failed") return;
+          downloadFile(file);
+        }}
+      >
+        📤 {ar.story.share}
+      </button>
+    </div>
+  );
+}
+
+/** Illustrated step-by-step guide (with Android / iPhone tabs when steps differ). */
+export function Guide({ title, steps, note }: { title: string; steps: readonly string[] | { android: readonly string[]; ios: readonly string[] }; note?: string }) {
+  const tabs = Array.isArray(steps) ? null : (steps as { android: readonly string[]; ios: readonly string[] });
+  const [os, setOs] = useState<"android" | "ios">(detectOS() === "ios" ? "ios" : "android");
+  const list = tabs ? tabs[os] : (steps as readonly string[]);
+  return (
+    <details class="card guide" open>
+      <summary class="card-title">📖 {title}</summary>
+      {tabs && (
+        <div class="seg guide-tabs" role="tablist">
+          {(["android", "ios"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-checked={os === k} onClick={() => setOs(k)}>
+              {k === "android" ? "أندرويد" : "آيفون"}
+            </button>
+          ))}
+        </div>
+      )}
+      <ol class="guide-steps">
+        {list.map((st, i) => (
+          <li key={`${os}${i}`} style={{ "--i": i }}>
+            <span class="guide-num">{i + 1}</span>
+            <span class="mini-phone" aria-hidden="true">
+              <i class={i % 4 === 0 ? "on" : ""} />
+              <i class={i % 4 === 1 ? "on" : ""} />
+              <i class={i % 4 === 2 ? "on" : ""} />
+              <i class={i % 4 === 3 ? "on" : ""} />
+            </span>
+            <span class="guide-text">
+              {/* "A ← B ← C" menu paths: each part isolated so Arabic and English labels don't scramble */}
+              {st.split(" ← ").map((part, k, all) => (
+                <span key={k}>
+                  <bdi class={all.length > 1 ? "crumb" : ""}>{part}</bdi>
+                  {k < all.length - 1 && <span class="crumb-sep"> ← </span>}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {note && <p class="guide-note">💡 {note}</p>}
+    </details>
+  );
+}
+
+/** "Nothing is uploaded" promise, shown next to every file picker. */
+export const PrivacyNote = () => <p class="privacy-note">🔒 {ar.tool.privacyPick}</p>;
+
 /* ---------------- result: share first, download second ---------------- */
 export function ResultCard({ file, title, stats, toolId, children, onAgain }: { file: File; title: string; stats: string[]; toolId: string; children?: ComponentChildren; onAgain: () => void }) {
   const shareable = canShareFile(file);
@@ -140,18 +257,7 @@ export function ResultCard({ file, title, stats, toolId, children, onAgain }: { 
 
   return (
     <div class="result">
-      <div class="result-hero">
-        <Mascot mood="success" size={180} />
-        <h2 class="result-title display">{title}</h2>
-        <div class="result-stats">
-          {stats.map((s) => (
-            <span class="chip" key={s}>
-              {s}
-            </span>
-          ))}
-        </div>
-        <p class="catchphrase">☕ {ar.brand.catchphrase}</p>
-      </div>
+      <ResultHero title={title} stats={stats} celebrate={false} />
       {children}
       {shareable && !shareFailed && (
         <button
@@ -312,6 +418,7 @@ export function EmptyPicker({ promise, bubble, nudge, dragging, dropText, label,
           {label}
         </button>
         <span class="pick-hint">{hint}</span>
+        <PrivacyNote />
       </div>
     </>
   );

@@ -186,12 +186,9 @@
   font-size: 18px;
   line-height: 1.5;
   transform: rotate(-12deg);
-  background: rgba(251, 246, 234, 0.85);
-  -webkit-mask-image: var(--grain), linear-gradient(#000, #000);
-  -webkit-mask-composite: source-out;
-  mask-image: var(--grain), linear-gradient(#000, #000);
-  mask-composite: subtract;
-  mask-size: 90px 90px, 100% 100%;
+  background: rgba(251, 246, 234, 0.92);
+  box-shadow: 0 2px 0 rgba(30, 27, 24, 0.25);
+  text-shadow: 0.5px 0.5px 0 rgba(30, 27, 24, 0.25);
 }
 
 .chip {

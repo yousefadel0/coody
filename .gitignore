@@ -5,3 +5,5 @@ dev-dist
 .env*.local
 *.log
 .claude/settings.local.json
+test-results
+playwright-report

@@ -125,11 +125,14 @@ async function icons() {
 /* ---------------- per-tool link preview cards (1200x630) ---------------- */
 // Same drawings as src/components/ToolIcon.tsx, scaled up for the card.
 const TOOL_ICONS = {
+  followback: `<circle cx="20" cy="18" r="8" fill="#F2B632"/><path d="M6 42c0-9 6-14 14-14s14 5 14 14z" fill="#F2B632"/><circle cx="45" cy="22" r="7" fill="#FBF6EA"/><path d="M33 44c0-8 5-12 12-12s12 4 12 12z" fill="#FBF6EA"/><path d="M10 55h40M44 51l6 4-6 4" stroke="#B5322B"/><path d="M24 50l7 9M31 50l-7 9" stroke="#B5322B" stroke-width="3.5"/>`,
+  whatsapp: `<path d="M8 8h48a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H26L13 57V46H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="#2E7D4F"/><path d="M23 39V24a9 9 0 0 1 18 0v15l-4.5-3-4.5 3-4.5-3z" fill="#FBF6EA"/><circle cx="28.5" cy="25" r="1.8" fill="#1E1B18" stroke="none"/><circle cx="35.5" cy="25" r="1.8" fill="#1E1B18" stroke="none"/>`,
+  split: `<path d="M12 5h34v50l-5.7-4-5.7 4-5.6-4-5.7 4-5.6-4-5.7 4z" fill="#FBF6EA"/><path d="M18 15h22M18 23h22M18 31h13" stroke-width="2.5"/><circle cx="47" cy="45" r="11" fill="#F2B632"/><path d="M47 39v12M43.5 42.5c0-2 7-2 7 .5s-7 2-7 4.5 7 2.5 7 .5" stroke-width="2"/>`,
   pdf: `<path d="M14 6h26l12 12v38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#FBF6EA"/><path d="M40 6v12h12" fill="#EADFC7"/><path d="M18 24h20M18 30h26" stroke-width="2.5"/><rect x="6" y="36" width="40" height="17" rx="3" fill="#B5322B"/><path d="M12 40v9M12 40h4a2.5 2.5 0 0 1 0 5h-4M22 40v9h3a4.5 4.5 0 0 0 0-9zM34 40v9M34 40h6M34 44.5h5" stroke="#FBF6EA" stroke-width="2.2"/>`,
   photos: `<path d="M6 20a3 3 0 0 1 3-3h14l5 5h27a3 3 0 0 1 3 3v28a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#F2B632"/><g transform="rotate(-10 30 20)"><rect x="18" y="6" width="28" height="24" rx="2" fill="#FBF6EA"/><circle cx="38" cy="13" r="3.5" fill="#B5322B" stroke-width="2"/><path d="M21 27l8-9 6 6 4-4 5 7" fill="#2F3B2A" stroke-width="2"/></g><path d="M6 30h52v23a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#D9952A"/><path d="M20 43h24" stroke="#FBF6EA"/>`,
   merge: `<rect x="5" y="6" width="22" height="20" rx="2" fill="#FBF6EA"/><rect x="37" y="6" width="22" height="20" rx="2" fill="#FBF6EA"/><path d="M5 13h22M16 6v20M37 13h22M48 6v20" stroke-width="2"/><path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5"/><rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F"/><path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2"/>`,
 };
-const TOOL_POSE = { pdf: "celebrate", photos: "idea", merge: "point" };
+const TOOL_POSE = { pdf: "celebrate", photos: "idea", merge: "point", followback: "shocked", whatsapp: "thinking", split: "celebrate" };
 
 function raysSvg(w, h, cx, cy) {
   let rays = "";

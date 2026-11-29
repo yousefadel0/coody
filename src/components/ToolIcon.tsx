@@ -1,5 +1,5 @@
 // Poster-style tool icons: thick ink outline, flat brand fills. Hand-drawn SVG, no icon font.
-export type IconId = "pdf" | "photos" | "merge" | "soon";
+export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split";
 
 const INK = "#1E1B18";
 
@@ -38,6 +38,24 @@ export function ToolIcon({ id, size = 64 }: { id: IconId; size?: number }) {
           <path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5" />
           <rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F" />
           <path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2" />
+        </svg>
+      );
+    case "followback":
+      return (
+        <svg {...common}>
+          <circle cx="20" cy="18" r="8" fill="#F2B632" /><path d="M6 42c0-9 6-14 14-14s14 5 14 14z" fill="#F2B632" /><circle cx="45" cy="22" r="7" fill="#FBF6EA" /><path d="M33 44c0-8 5-12 12-12s12 4 12 12z" fill="#FBF6EA" /><path d="M10 55h40M44 51l6 4-6 4" stroke="#B5322B" /><path d="M24 50l7 9M31 50l-7 9" stroke="#B5322B" stroke-width="3.5" />
+        </svg>
+      );
+    case "whatsapp":
+      return (
+        <svg {...common}>
+          <path d="M8 8h48a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H26L13 57V46H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="#2E7D4F" /><path d="M23 39V24a9 9 0 0 1 18 0v15l-4.5-3-4.5 3-4.5-3z" fill="#FBF6EA" /><circle cx="28.5" cy="25" r="1.8" fill="#1E1B18" stroke="none" /><circle cx="35.5" cy="25" r="1.8" fill="#1E1B18" stroke="none" />
+        </svg>
+      );
+    case "split":
+      return (
+        <svg {...common}>
+          <path d="M12 5h34v50l-5.7-4-5.7 4-5.6-4-5.7 4-5.6-4-5.7 4z" fill="#FBF6EA" /><path d="M18 15h22M18 23h22M18 31h13" stroke-width="2.5" /><circle cx="47" cy="45" r="11" fill="#F2B632" /><path d="M47 39v12M43.5 42.5c0-2 7-2 7 .5s-7 2-7 4.5 7 2.5 7 .5" stroke-width="2" />
         </svg>
       );
     case "soon":

@@ -74,7 +74,8 @@
 ```bash
 npm install
 npm run dev      # http://localhost:5173  (‎?intro يشغّل الانترو تاني)
-npm test         # اختبارات
+npm test         # اختبارات الوحدات (المحللات والحسابات)
+npm run e2e      # اختبارات موبايل كاملة (Playwright: أندرويد + آيفون)
 npm run build    # نسخة الرفع في dist/
 ```
 

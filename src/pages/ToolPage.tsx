@@ -1,7 +1,7 @@
 import type { ComponentChildren, ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { ar, t } from "../strings/ar";
-import { findTool, type ToolDef, type ToolProps } from "../tools";
+import { TOOLS, findTool, toolRoute, type ToolDef, type ToolProps } from "../tools";
 import { linkClick, navigate } from "../lib/router";
 import { track } from "../lib/analytics";
 import { Mascot } from "../components/Mascot";
@@ -127,6 +127,7 @@ export function ToolShell({ tool, children }: { tool: ToolDef; children: Compone
           </a>
         )}
         <p class="privacy-line">🔒 {ar.tool.privacy}</p>
+        <MoreFromCoody current={tool.id} />
         <div class="tool-footer-links">
           <a href="/" onClick={linkClick} class="link-btn">
             كل الأدوات
@@ -137,6 +138,27 @@ export function ToolShell({ tool, children }: { tool: ToolDef; children: Compone
           </a>
         </div>
       </footer>
+    </div>
+  );
+}
+
+/** "عايز تعرف كودي بيعمل إيه تاني؟" + follow + a teaser for another tool (newest you're not on). */
+function MoreFromCoody({ current }: { current: string }) {
+  const next = TOOLS.filter((x) => x.status === "ready" && x.id !== current).sort((a, b) => (b.episode ?? 0) - (a.episode ?? 0))[0];
+  return (
+    <div class="card more-card">
+      <p class="card-title">{ar.tool.moreTitle}</p>
+      <a class="btn btn--olive" href={IG_URL} target="_blank" rel="noopener" onClick={() => track("follow_click", { from: `${current}-more` })}>
+        {t(ar.tool.moreFollow, { handle: "" })}
+        <bdi dir="ltr">{ar.brand.handle}</bdi>
+      </a>
+      {next && (
+        <a class="more-next" href={toolRoute(next.id)} onClick={linkClick}>
+          <ToolIcon id={next.icon} size={44} />
+          <span>{t(ar.tool.tryAlso, { tool: next.titleAr })}</span>
+          <span aria-hidden="true">←</span>
+        </a>
+      )}
     </div>
   );
 }

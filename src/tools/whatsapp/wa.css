@@ -1,0 +1,127 @@
+.awards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.award {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  text-align: center;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 0 5px 0 var(--olive);
+  animation: paste 0.6s calc(var(--i) * 0.08s) var(--ease-pop) both;
+}
+.award--ghost,
+.award--silent {
+  background: var(--navy);
+  color: var(--paper);
+}
+.award-icon {
+  font-size: 38px;
+  line-height: 1.2;
+}
+.award-title {
+  font-size: 20px;
+  color: var(--red);
+}
+.award--ghost .award-title,
+.award--silent .award-title {
+  color: var(--sun);
+}
+.award-name {
+  font-weight: 900;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.award-value {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  opacity: 0.85;
+}
+.ghosts-card .chips {
+  margin: 10px 0;
+}
+.mention {
+  font-weight: 800;
+  margin: 8px 0;
+}
+.bars {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+.bar-name {
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-track {
+  height: 16px;
+  background: var(--paper-3);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-track i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transform-origin: right;
+  animation: grow 0.7s calc(var(--i) * 0.06s) var(--ease-out) both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-val {
+  font-weight: 900;
+  min-width: 2.5em;
+  text-align: end;
+}
+.heat {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin: 10px 0 6px;
+  direction: ltr;
+}
+.heat-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background: color-mix(in srgb, var(--red) calc(var(--v) * 100%), var(--paper));
+}
+.heat-cell small {
+  position: absolute;
+  inset: auto 0 -16px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--muted);
+}
+.heat + .card-sub {
+  margin-top: 20px;
+}
+@media (min-width: 640px) {
+  .awards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .heat {
+    grid-template-columns: repeat(24, 1fr);
+  }
+}

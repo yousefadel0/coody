@@ -9,7 +9,7 @@ import { ar } from "./src/strings/ar";
 const SITE = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "coody-sepia.vercel.app"}`;
 
 // Tools that get their own link-preview page at /t/<id>. New episode: add its id here too.
-const SHARE_TOOLS = ["pdf", "photos", "merge"] as const;
+const SHARE_TOOLS = ["followback", "whatsapp", "split", "pdf", "photos", "merge"] as const;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
