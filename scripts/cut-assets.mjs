@@ -122,6 +122,50 @@ async function icons() {
   console.log("icons + og");
 }
 
-await cutMascot();
-await cutWordmark();
-await icons();
+/* ---------------- per-tool link preview cards (1200x630) ---------------- */
+// Same drawings as src/components/ToolIcon.tsx, scaled up for the card.
+const TOOL_ICONS = {
+  pdf: `<path d="M14 6h26l12 12v38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#FBF6EA"/><path d="M40 6v12h12" fill="#EADFC7"/><path d="M18 24h20M18 30h26" stroke-width="2.5"/><rect x="6" y="36" width="40" height="17" rx="3" fill="#B5322B"/><path d="M12 40v9M12 40h4a2.5 2.5 0 0 1 0 5h-4M22 40v9h3a4.5 4.5 0 0 0 0-9zM34 40v9M34 40h6M34 44.5h5" stroke="#FBF6EA" stroke-width="2.2"/>`,
+  photos: `<path d="M6 20a3 3 0 0 1 3-3h14l5 5h27a3 3 0 0 1 3 3v28a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#F2B632"/><g transform="rotate(-10 30 20)"><rect x="18" y="6" width="28" height="24" rx="2" fill="#FBF6EA"/><circle cx="38" cy="13" r="3.5" fill="#B5322B" stroke-width="2"/><path d="M21 27l8-9 6 6 4-4 5 7" fill="#2F3B2A" stroke-width="2"/></g><path d="M6 30h52v23a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#D9952A"/><path d="M20 43h24" stroke="#FBF6EA"/>`,
+  merge: `<rect x="5" y="6" width="22" height="20" rx="2" fill="#FBF6EA"/><rect x="37" y="6" width="22" height="20" rx="2" fill="#FBF6EA"/><path d="M5 13h22M16 6v20M37 13h22M48 6v20" stroke-width="2"/><path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5"/><rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F"/><path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2"/>`,
+};
+const TOOL_POSE = { pdf: "celebrate", photos: "idea", merge: "point" };
+
+function raysSvg(w, h, cx, cy) {
+  let rays = "";
+  for (let i = 0; i < 36; i += 2) {
+    const a1 = (i * 10 * Math.PI) / 180, a2 = ((i + 1) * 10 * Math.PI) / 180, R = 1600;
+    rays += `<path d="M${cx} ${cy}L${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)}L${cx + R * Math.cos(a2)} ${cy + R * Math.sin(a2)}z" fill="#F7D27A"/>`;
+  }
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#F2B632"/>${rays}<rect x="9" y="9" width="${w - 18}" height="${h - 18}" fill="none" stroke="#B5322B" stroke-width="18"/><rect x="21" y="21" width="${w - 42}" height="${h - 42}" fill="none" stroke="#2F3B2A" stroke-width="4"/></svg>`);
+}
+
+async function ogCards() {
+  const W = 1200, H = 630;
+  const wordmark = await sharp(`${OUT}/brand/wordmark.webp`).resize({ width: 560 }).png().toBuffer();
+  const wmMeta = await sharp(wordmark).metadata();
+  for (const [id, paths] of Object.entries(TOOL_ICONS)) {
+    const icon = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="230" height="230" viewBox="-14 -14 92 92"><circle cx="32" cy="32" r="44" fill="#FBF6EA" stroke="#1E1B18" stroke-width="3"/><g fill="none" stroke="#1E1B18" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${paths}</g></svg>`,
+    );
+    const mascot = await sharp(`${OUT}/mascot/${TOOL_POSE[id]}.webp`).resize(400, 400).png().toBuffer();
+    await sharp(raysSvg(W, H, 300, 330))
+      .composite([
+        { input: mascot, left: 120, top: 190 },
+        { input: icon, left: 60, top: 40 },
+        { input: wordmark, left: W - 560 - 50, top: Math.round((H - wmMeta.height) / 2) },
+      ])
+      .jpeg({ quality: 84, mozjpeg: true })
+      .toFile(`${OUT}/og/${id}.jpg`);
+    console.log("og", id);
+  }
+}
+
+const only = process.argv[2];
+if (only === "og") await ogCards();
+else {
+  await cutMascot();
+  await cutWordmark();
+  await icons();
+  await ogCards();
+}

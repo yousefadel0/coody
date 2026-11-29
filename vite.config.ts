@@ -1,10 +1,53 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { ar } from "./src/strings/ar";
+
+// Public address used in link previews (Instagram / WhatsApp / Facebook need absolute URLs).
+// Vercel sets VERCEL_PROJECT_PRODUCTION_URL at build time; add a custom domain there and this follows it.
+const SITE = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "coody-sepia.vercel.app"}`;
+
+// Tools that get their own link-preview page at /t/<id>. New episode: add its id here too.
+const SHARE_TOOLS = ["pdf", "photos", "merge"] as const;
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+/**
+ * Link previews: crawlers don't run JavaScript, so we write a tiny static copy of index.html
+ * for every tool (dist/t/<id>/index.html) with that tool's title and promise in the meta tags.
+ * Vercel serves these files before the SPA fallback; the app itself behaves exactly the same.
+ */
+function linkPreviews(): Plugin {
+  return {
+    name: "coody-link-previews",
+    apply: "build",
+    transformIndexHtml: (html) => html.replaceAll("%SITE%", SITE),
+    closeBundle() {
+      const base = readFileSync("dist/index.html", "utf8");
+      for (const id of SHARE_TOOLS) {
+        const tool = ar[id];
+        const title = `${tool.title} | كودي`;
+        const desc = "promise" in tool ? tool.promise : tool.short;
+        const og = `${SITE}/og/${id}.jpg`;
+        const page = base
+          .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
+          .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(desc)}`)
+          .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`)
+          .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(desc)}`)
+          .replace(/(<meta property="og:url" content=")[^"]*/, `$1${SITE}/t/${id}`)
+          .replace(/(<meta property="og:image" content=")[^"]*/, `$1${og}`);
+        mkdirSync(`dist/t/${id}`, { recursive: true });
+        writeFileSync(`dist/t/${id}/index.html`, page);
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     preact(),
+    linkPreviews(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
