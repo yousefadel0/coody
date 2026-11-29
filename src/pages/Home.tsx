@@ -5,10 +5,11 @@ import { linkClick } from "../lib/router";
 import { toast } from "../lib/toast";
 import { track } from "../lib/analytics";
 import { detectInApp, detectOS, isStandalone } from "../lib/env";
-import { confetti, vibrate } from "../lib/fx";
-import { countVisit, greeting, readMemory, totalRuns, writeMemory } from "../lib/memory";
+import { countVisit, greeting, readMemory, totalRuns } from "../lib/memory";
 import { useReveal } from "../lib/reveal";
-import { Mascot, preloadMascot, type Mood } from "../components/Mascot";
+import { Mascot, preloadMascot } from "../components/Mascot";
+import { Bubble } from "../mascot/Bubble";
+import { useMascot } from "../mascot/useMascot";
 import { Skyline } from "../components/Skyline";
 import { ToolIcon } from "../components/ToolIcon";
 import { PyComment } from "../components/ui";
@@ -98,44 +99,17 @@ const scrollToTools = (e: Event) => {
 
 /* ---------------- hero: sunburst poster ---------------- */
 function Hero({ ready, hello }: { ready: boolean; hello: string }) {
-  const [poke, setPoke] = useState<number | null>(null);
-  const [greet, setGreet] = useState(false);
-  const [bonus, setBonus] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const pokes = ar.mascot.pokes;
+  // the glass's personality lives in src/mascot/brain.ts; this just shows it
+  const m = useMascot({ where: "home", idleMs: ready ? 14000 : undefined });
 
   useEffect(() => {
     preloadMascot("shocked", "idea", "thinking", "celebrate", "dizzy");
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const g = setTimeout(() => setGreet(true), 900);
-    const h = setTimeout(() => setGreet(false), 7000);
-    return () => [g, h].forEach(clearTimeout);
+    const g = setTimeout(() => m.say(hello, "idle", 6000), 900);
+    return () => clearTimeout(g);
   }, [ready]);
-
-  const onPoke = () => {
-    vibrate(10);
-    setGreet(false);
-    const m = writeMemory((m) => m.pokes++);
-    clearTimeout(timer.current);
-    if (m.pokes % 7 === 0) {
-      // every 7th poke: a little reward for the curious
-      confetti(50);
-      setBonus(true);
-      setPoke(null);
-    } else {
-      setBonus(false);
-      setPoke((p) => ((p ?? -1) + 1) % pokes.length);
-    }
-    timer.current = setTimeout(() => {
-      setPoke(null);
-      setBonus(false);
-    }, 2800);
-  };
-  const current = poke === null ? null : pokes[poke];
-  const text = bonus ? ar.mascot.pokeBonus : current ? current.text : greet ? hello : null;
-  const mood: Mood = bonus ? "success" : ((current?.mood as Mood) ?? "idle");
 
   return (
     <header class="hero">
@@ -155,12 +129,8 @@ function Hero({ ready, hello }: { ready: boolean; hello: string }) {
           </a>
         </div>
         <div class="hero-mascot">
-          {text && (
-            <div class="bubble bubble-pop hero-bubble" key={text} role="status">
-              {text}
-            </div>
-          )}
-          <Mascot mood={mood} onClick={onPoke} label="كوباية كودي، دوس عليها" />
+          {m.reply && <Bubble key={m.replyKey} class="hero-bubble" text={m.reply.text} replies={m.reply.replies} onReply={m.onReply} />}
+          <Mascot mood={m.mood} onClick={m.onPoke} gestures={m.gestures} label="كوباية كودي، دوس عليها" />
         </div>
       </div>
       <a class="scroll-cue" href="#tools" onClick={scrollToTools} aria-label={ar.home.scrollCue}>

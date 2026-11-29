@@ -1,7 +1,7 @@
 // Privacy-friendly analytics (Umami: no cookies, no personal data).
 // Turned on only when VITE_UMAMI_ID is set at build time. Until then, events are just logged in dev.
 
-export type EventName = "tool_open" | "tool_run" | "tool_success" | "tool_error" | "share_click" | "download_click" | "colab_click" | "follow_click" | "install_click" | "intro_skip";
+export type EventName = "tool_open" | "tool_run" | "tool_success" | "tool_error" | "share_click" | "download_click" | "colab_click" | "follow_click" | "install_click" | "intro_skip" | "mascot_action";
 
 type Umami = { track: (name: string, data?: Record<string, unknown>) => void };
 declare global {

@@ -3,7 +3,7 @@
 // so new poses drop in later without touching the animation code.
 
 export type Pose = "point" | "shocked" | "idea" | "celebrate" | "thinking" | "dizzy";
-export type Mood = "idle" | "thinking" | "working" | "success" | "shocked" | "idea" | "error";
+export type Mood = "idle" | "thinking" | "working" | "success" | "shocked" | "idea" | "error" | "sulk";
 
 const POSE: Record<Mood, Pose> = {
   idle: "point",
@@ -13,6 +13,7 @@ const POSE: Record<Mood, Pose> = {
   shocked: "shocked",
   idea: "idea",
   error: "dizzy",
+  sulk: "thinking", // turned away, see .m-sulk
 };
 
 export const mascotSrc = (p: Pose) => `/mascot/${p}.webp`;
@@ -33,9 +34,16 @@ interface Props {
   class?: string;
   onClick?: () => void;
   label?: string;
+  /** extra pointer handlers (long press etc.) */
+  gestures?: {
+    onPointerDown?: (e: PointerEvent) => void;
+    onPointerUp?: (e: PointerEvent) => void;
+    onPointerLeave?: (e: PointerEvent) => void;
+    onContextMenu?: (e: Event) => void;
+  };
 }
 
-export function Mascot({ mood = "idle", size, class: cls = "", onClick, label }: Props) {
+export function Mascot({ mood = "idle", size, class: cls = "", onClick, label, gestures }: Props) {
   const pose = POSE[mood];
   const Tag = onClick ? "button" : "div";
   return (
@@ -46,6 +54,7 @@ export function Mascot({ mood = "idle", size, class: cls = "", onClick, label }:
       aria-label={label}
       aria-hidden={label ? undefined : true}
       type={onClick ? "button" : undefined}
+      {...gestures}
     >
       <span class="m-shadow" />
       {mood === "idea" && <span class="m-glow" />}
@@ -56,6 +65,11 @@ export function Mascot({ mood = "idle", size, class: cls = "", onClick, label }:
       {mood === "working" && <MessySteam />}
       {mood === "success" && <Sparkles />}
       {mood === "error" && <DizzyStars />}
+      {mood === "sulk" && (
+        <span class="m-fx m-anger" aria-hidden="true">
+          💢
+        </span>
+      )}
     </Tag>
   );
 }

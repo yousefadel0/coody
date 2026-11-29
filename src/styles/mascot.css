@@ -312,3 +312,28 @@
     transform: rotate(360deg);
   }
 }
+
+/* sulk: turns its back on you, a bit grey, anger mark */
+.m-sulk .m-body {
+  transform: scaleX(-1);
+  filter: saturate(0.6);
+  animation: m-huff 1.4s ease-in-out infinite;
+}
+@keyframes m-huff {
+  0%,
+  100% {
+    transform: scaleX(-1) translateY(0);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-2%) scale(1.02, 0.98);
+  }
+}
+.m-anger {
+  top: 2%;
+  right: 14%;
+  left: auto;
+  bottom: auto;
+  font-size: calc(var(--size) * 0.16);
+  line-height: 1;
+  animation: m-twinkle 0.8s ease-in-out infinite;
+}

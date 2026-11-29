@@ -3,6 +3,8 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ar, t } from "../strings/ar";
 import { Mascot, type Mood } from "./Mascot";
+import { Bubble } from "../mascot/Bubble";
+import { useMascot } from "../mascot/useMascot";
 import { canShareFile, copyText, downloadFile, shareFile } from "../lib/share";
 import { toast } from "../lib/toast";
 import { detectInApp } from "../lib/env";
@@ -210,14 +212,13 @@ export function useCoach(restMood: Mood = "idle") {
   return { line, mood: line?.mood ?? restMood, say };
 }
 export function Coach({ line, mood, size }: { line: CoachLine | null; mood: Mood; size?: number }) {
+  // tapping the glass inside a tool talks to the same brain as on the home page
+  const m = useMascot({ where: "tool" });
+  const text = m.reply ?? (line ? { text: line.text, replies: undefined } : null);
   return (
     <div class="coach">
-      {line && (
-        <div class="bubble bubble-pop coach-bubble" key={line.id} role="status">
-          {line.text}
-        </div>
-      )}
-      <Mascot mood={mood} size={size} />
+      {text && <Bubble key={m.reply ? `m${m.replyKey}` : `c${line?.id}`} class="coach-bubble" text={text.text} replies={text.replies} onReply={m.onReply} />}
+      <Mascot mood={m.reply ? m.mood : mood} size={size} onClick={m.onPoke} gestures={m.gestures} label="كوباية كودي" />
     </div>
   );
 }
