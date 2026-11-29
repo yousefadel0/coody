@@ -582,3 +582,255 @@
     --size: 96px;
   }
 }
+
+/* ================= رتّب صورك: what you picked ================= */
+.picked-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+.pile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 8px;
+  min-height: 150px;
+  padding: 12px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: 0 5px 0 var(--olive);
+  animation: thumb-in 0.4s var(--ease-pop) both;
+  font: inherit;
+  color: inherit;
+}
+.pile--add {
+  border-style: dashed;
+  box-shadow: none;
+  background: transparent;
+  align-content: center;
+  font-weight: 800;
+}
+.pile-plus {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--red);
+}
+.pile-stack {
+  position: relative;
+  width: 74px;
+  height: 74px;
+}
+.pile-stack i {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(30, 27, 24, 0.3);
+}
+.pile-stack i:nth-child(1) {
+  transform: rotate(-12deg) translate(-6px, 2px);
+}
+.pile-stack i:nth-child(2) {
+  transform: rotate(8deg) translate(6px, -2px);
+}
+.pile-stack i:nth-child(3) {
+  border-bottom-width: 12px;
+  background: linear-gradient(160deg, #f7d27a 0 45%, transparent 46%), linear-gradient(20deg, var(--olive) 0 30%, #9cc0a6 31%);
+}
+.pile--video .pile-stack i:nth-child(3) {
+  border-width: 2.5px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 12px) top / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 12px) bottom / 100% 9px no-repeat, var(--red);
+}
+.pile--video .pile-stack i:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: 34%;
+  border: 11px solid transparent;
+  border-left: 16px solid var(--paper);
+  border-right: 0;
+}
+.pile--zip .pile-stack i:nth-child(3) {
+  background: repeating-linear-gradient(180deg, var(--ink) 0 4px, var(--sun) 4px 8px) center / 10px 100% no-repeat, var(--sun-deep);
+}
+.pile-label {
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+}
+.picked-size {
+  margin: 12px 0 0;
+  font-weight: 800;
+  color: var(--muted);
+}
+.picked-names {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 1.9;
+}
+.picked-names li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* result: folder list */
+.result-notes p {
+  margin: 4px 0;
+  font-weight: 700;
+}
+.folder-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.folder-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 2px dashed var(--paper-3);
+  animation: line-in 0.3s calc(var(--i) * 0.04s) var(--ease-out) both;
+}
+.folder-ic {
+  flex: none;
+  width: 30px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 3px 3px 4px 4px;
+  background: linear-gradient(var(--sun-deep) 0 30%, var(--sun) 30%);
+}
+.folder-name {
+  flex: 1;
+  font-weight: 800;
+}
+
+/* ================= دمج إكسيل ================= */
+.file-chips {
+  display: grid;
+  gap: 10px;
+}
+.file-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 0 var(--olive);
+  animation: thumb-in 0.35s var(--ease-pop) both;
+}
+.file-chip .fc-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ok);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1;
+}
+.file-chip .fc-ic.csv {
+  background: var(--olive);
+}
+.file-chip .fc-ic.xls {
+  background: var(--red);
+}
+.file-chip .fc-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-chip .fc-size {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.file-chip button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.file-chip button:active {
+  background: var(--paper-3);
+}
+.file-chip svg {
+  width: 20px;
+  height: 20px;
+}
+.add-row {
+  min-height: var(--tap);
+  border: 3px dashed var(--ink);
+  border-radius: var(--r-md);
+  background: transparent;
+  font-weight: 800;
+}
+.partial-card h3 {
+  font-size: var(--fs-lg);
+}
+.partial-card .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.preview-card {
+  padding: 12px;
+}
+.preview-wrap {
+  margin-top: 10px;
+  overflow: auto;
+  max-height: 300px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+table.preview {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 100%;
+}
+table.preview th {
+  position: sticky;
+  top: 0;
+  background: var(--red);
+  color: var(--paper);
+  padding: 8px 10px;
+  white-space: nowrap;
+  font-weight: 800;
+}
+table.preview td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--paper-3);
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+table.preview tr:nth-child(even) td {
+  background: var(--paper);
+}

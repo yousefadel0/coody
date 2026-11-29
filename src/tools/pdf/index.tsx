@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ToolProps } from "../../tools";
 import { ar, t } from "../../strings/ar";
-import { Mascot, preloadMascot } from "../../components/Mascot";
-import { CameraGlyph, Coach, Oops, PyComment, ResultCard, Segment, Switch, Warn, WorkingStage, useCoach, type TermLine } from "../../components/ui";
+import { preloadMascot } from "../../components/Mascot";
+import { CameraGlyph, Code, Coach, DropOverlay, EmptyPicker, Oops, ResultCard, Segment, Switch, Warn, WorkingStage, useCoach, useFileDrop, type TermLine } from "../../components/ui";
 import { byNaturalName, fmtSize, isHeic, isImage, today } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { vibrate } from "../../lib/fx";
@@ -37,59 +37,10 @@ export default function PdfTool({ tool }: ToolProps) {
   const input = useRef<HTMLInputElement>(null);
   const dragFrom = useRef<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
-  const [fileDrag, setFileDrag] = useState(false);
-  const [nudge, setNudge] = useState(false);
   const coach = useCoach();
   const c = ar.pdf.coach;
-
-  // nobody picked anything for a while? the glass gives a friendly push
-  useEffect(() => {
-    if (items.length) return setNudge(false);
-    const id = setTimeout(() => setNudge(true), 8000);
-    return () => clearTimeout(id);
-  }, [items.length]);
-
   // desktop: drop photos anywhere on the page, or paste them (Ctrl+V)
-  useEffect(() => {
-    if (phase !== "pick") return;
-    const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
-    let depth = 0;
-    const enter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth++;
-      setFileDrag(true);
-    };
-    const leave = () => {
-      if (--depth <= 0) {
-        depth = 0;
-        setFileDrag(false);
-      }
-    };
-    const over = (e: DragEvent) => hasFiles(e) && e.preventDefault();
-    const drop = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
-      setFileDrag(false);
-      addFiles(Array.from(e.dataTransfer!.files));
-    };
-    const paste = (e: ClipboardEvent) => {
-      const files = Array.from(e.clipboardData?.files || []);
-      if (files.length) addFiles(files);
-    };
-    addEventListener("dragenter", enter);
-    addEventListener("dragleave", leave);
-    addEventListener("dragover", over);
-    addEventListener("drop", drop);
-    addEventListener("paste", paste);
-    return () => {
-      removeEventListener("dragenter", enter);
-      removeEventListener("dragleave", leave);
-      removeEventListener("dragover", over);
-      removeEventListener("drop", drop);
-      removeEventListener("paste", paste);
-    };
-  }, [phase]);
+  const fileDrag = useFileDrop(phase === "pick", (files) => addFiles(files));
 
   useEffect(() => {
     preloadMascot("thinking", "celebrate", "dizzy");
@@ -256,12 +207,7 @@ export default function PdfTool({ tool }: ToolProps) {
 
   return (
     <div class="pdf-tool">
-      {fileDrag && (
-        <div class="drop-overlay" aria-hidden="true">
-          <Mascot mood="shocked" size={180} />
-          <p class="display">{c.dropHere}</p>
-        </div>
-      )}
+      {fileDrag && <DropOverlay text={c.dropHere} />}
       <input
         ref={input}
         type="file"
@@ -279,22 +225,17 @@ export default function PdfTool({ tool }: ToolProps) {
       />
 
       {items.length === 0 ? (
-        <>
-          <p class="lead">{tool.promiseAr}</p>
-          <div class="picker">
-            <div class="picker-mascot">
-              <Mascot mood={fileDrag ? "shocked" : nudge ? "idea" : "idle"} size={150} />
-              <div class="bubble bubble-pop" key={fileDrag ? "d" : nudge ? "n" : "b"}>
-                {fileDrag ? c.dropHere : nudge ? c.nudge : ar.pdf.bubble}
-              </div>
-            </div>
-            <button type="button" class="btn btn--giant btn--shine" onClick={() => input.current?.click()}>
-              <CameraGlyph />
-              {ar.pdf.pick}
-            </button>
-            <span class="pick-hint">{ar.pdf.pickHint}</span>
-          </div>
-        </>
+        <EmptyPicker
+          promise={tool.promiseAr}
+          bubble={ar.pdf.bubble}
+          nudge={c.nudge}
+          dragging={fileDrag}
+          dropText={c.dropHere}
+          label={ar.pdf.pick}
+          hint={ar.pdf.pickHint}
+          icon={<CameraGlyph />}
+          onPick={() => input.current?.click()}
+        />
       ) : (
         <div class="pdf-layout">
           <section class="tool-work">
@@ -406,17 +347,6 @@ export default function PdfTool({ tool }: ToolProps) {
         </div>
       )}
     </div>
-  );
-}
-
-/** Mini syntax highlighter for the terminal: "strings" and # comments. */
-function Code({ src }: { src: string }) {
-  const parts = src.split(/("[^"]*"|#.*$)/);
-  return (
-    <>
-      <span class="p">&gt;&gt;&gt; </span>
-      {parts.map((p, i) => (p.startsWith('"') ? <span class="s" key={i}>{p}</span> : p.startsWith("#") ? <PyComment key={i} text={p} /> : p))}
-    </>
   );
 }
 

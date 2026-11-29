@@ -222,6 +222,151 @@ export function Coach({ line, mood, size }: { line: CoachLine | null; mood: Mood
   );
 }
 
+/* ---------------- desktop: drop files anywhere on the page, or paste them ---------------- */
+export function useFileDrop(enabled: boolean, onFiles: (files: File[]) => void): boolean {
+  const [dragging, setDragging] = useState(false);
+  const cb = useRef(onFiles);
+  cb.current = onFiles;
+  useEffect(() => {
+    if (!enabled) return;
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
+    let depth = 0;
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth++;
+      setDragging(true);
+    };
+    const leave = () => {
+      if (--depth <= 0) {
+        depth = 0;
+        setDragging(false);
+      }
+    };
+    const over = (e: DragEvent) => hasFiles(e) && e.preventDefault();
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      cb.current(Array.from(e.dataTransfer!.files));
+    };
+    const paste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files || []);
+      if (files.length) cb.current(files);
+    };
+    addEventListener("dragenter", enter);
+    addEventListener("dragleave", leave);
+    addEventListener("dragover", over);
+    addEventListener("drop", drop);
+    addEventListener("paste", paste);
+    return () => {
+      removeEventListener("dragenter", enter);
+      removeEventListener("dragleave", leave);
+      removeEventListener("dragover", over);
+      removeEventListener("drop", drop);
+      removeEventListener("paste", paste);
+      setDragging(false);
+    };
+  }, [enabled]);
+  return dragging;
+}
+
+/** true after `ms` of the user not picking anything: time for a friendly nudge. */
+export function useNudge(idle: boolean, ms = 8000): boolean {
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    setNudge(false);
+    if (!idle) return;
+    const id = setTimeout(() => setNudge(true), ms);
+    return () => clearTimeout(id);
+  }, [idle]);
+  return nudge;
+}
+
+export function DropOverlay({ text }: { text: string }) {
+  return (
+    <div class="drop-overlay" aria-hidden="true">
+      <Mascot mood="shocked" size={180} />
+      <p class="display">{text}</p>
+    </div>
+  );
+}
+
+/** Empty state: promise line, mascot with a speech bubble, and the one giant button. */
+export function EmptyPicker({ promise, bubble, nudge, dragging, dropText, label, hint, icon, onPick }: { promise?: string; bubble: string; nudge: string; dragging: boolean; dropText: string; label: string; hint: string; icon?: ComponentChildren; onPick: () => void }) {
+  const idle = useNudge(true);
+  const text = dragging ? dropText : idle ? nudge : bubble;
+  return (
+    <>
+      {promise && <p class="lead">{promise}</p>}
+      <div class="picker">
+        <div class="picker-mascot">
+          <Mascot mood={dragging ? "shocked" : idle ? "idea" : "idle"} size={150} />
+          <div class="bubble bubble-pop" key={text}>
+            {text}
+          </div>
+        </div>
+        <button type="button" class="btn btn--giant btn--shine" onClick={onPick}>
+          {icon}
+          {label}
+        </button>
+        <span class="pick-hint">{hint}</span>
+      </div>
+    </>
+  );
+}
+
+/** The hidden <input type=file> every tool uses. */
+export function HiddenInput({ inputRef, accept, onFiles }: { inputRef: { current: HTMLInputElement | null }; accept: string; onFiles: (f: File[]) => void }) {
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      accept={accept}
+      multiple
+      class="sr-only"
+      tabIndex={-1}
+      aria-hidden="true"
+      onChange={(e) => {
+        const el = e.currentTarget;
+        const files = Array.from(el.files || []);
+        el.value = "";
+        if (files.length) onFiles(files);
+      }}
+    />
+  );
+}
+
+/** Mini syntax highlighter for the live terminal: "strings" and # Arabic comments. */
+export function Code({ src }: { src: string }) {
+  const parts = src.split(/("[^"]*"|#.*$)/);
+  return (
+    <>
+      <span class="p">&gt;&gt;&gt; </span>
+      {parts.map((p, i) => (p.startsWith('"') ? <span class="s" key={i}>{p}</span> : p.startsWith("#") ? <PyComment key={i} text={p} /> : p))}
+    </>
+  );
+}
+
+/** Live terminal lines for WorkingStage, capped so long jobs don't grow memory. */
+export function useTerminal() {
+  const [lines, setLines] = useState<TermLine[]>([]);
+  const buf = useRef<TermLine[]>([]);
+  const id = useRef(0);
+  return {
+    lines,
+    reset(first: ComponentChildren) {
+      buf.current = [{ id: id.current++, html: first }];
+      setLines(buf.current.slice());
+    },
+    code(src: string) {
+      buf.current.push({ id: id.current++, html: <Code src={src} /> });
+      if (buf.current.length > 10) buf.current = buf.current.slice(-8);
+      setLines(buf.current.slice());
+    },
+  };
+}
+
 /* ---------------- share the app itself (growth!) ---------------- */
 export function ShareAppButton({ from }: { from: string }) {
   return (

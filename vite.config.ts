@@ -30,10 +30,11 @@ export default defineConfig({
       workbox: {
         navigateFallback: "/index.html",
         globPatterns: ["**/*.{js,css,html,webp,png,woff2,svg}"],
-        // HEIC converter is big and rarely needed: cache it the first time it is used instead
-        globIgnores: ["**/heic2any-*.js", "**/og/**", "**/icons/*-512.png"],
+        // Big and rarely needed, so cached the first time they're used instead of on install:
+        // heic2any (iPhone photo converter) and engine-*.js (main-thread fallbacks for when Web Workers fail).
+        globIgnores: ["**/heic2any-*.js", "**/engine-*.js", "**/og/**", "**/icons/*-512.png"],
         runtimeCaching: [
-          { urlPattern: /heic2any-.*\.js$/, handler: "CacheFirst", options: { cacheName: "coody-heavy" } },
+          { urlPattern: /\/assets\/(heic2any|engine)-.*\.js$/, handler: "CacheFirst", options: { cacheName: "coody-heavy" } },
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
