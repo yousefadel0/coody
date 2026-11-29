@@ -1,0 +1,54 @@
+// Poster-style tool icons: thick ink outline, flat brand fills. Hand-drawn SVG, no icon font.
+export type IconId = "pdf" | "photos" | "merge" | "soon";
+
+const INK = "#1E1B18";
+
+export function ToolIcon({ id, size = 64 }: { id: IconId; size?: number }) {
+  const common = { width: size, height: size, viewBox: "0 0 64 64", "aria-hidden": true as const, fill: "none", stroke: INK, "stroke-width": 3, "stroke-linejoin": "round" as const, "stroke-linecap": "round" as const };
+  switch (id) {
+    case "pdf":
+      return (
+        <svg {...common}>
+          <path d="M14 6h26l12 12v38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#FBF6EA" />
+          <path d="M40 6v12h12" fill="#EADFC7" />
+          <path d="M18 24h20M18 30h26" stroke-width="2.5" />
+          <rect x="6" y="36" width="40" height="17" rx="3" fill="#B5322B" />
+          <text x="26" y="49.5" text-anchor="middle" font-family="Lalezar, sans-serif" font-size="14" fill="#FBF6EA" stroke="none" letter-spacing=".5">PDF</text>
+        </svg>
+      );
+    case "photos":
+      return (
+        <svg {...common}>
+          <path d="M6 20a3 3 0 0 1 3-3h14l5 5h27a3 3 0 0 1 3 3v28a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#F2B632" />
+          <g transform="rotate(-10 30 20)">
+            <rect x="18" y="6" width="28" height="24" rx="2" fill="#FBF6EA" />
+            <circle cx="38" cy="13" r="3.5" fill="#B5322B" stroke-width="2" />
+            <path d="M21 27l8-9 6 6 4-4 5 7" fill="#2F3B2A" stroke-width="2" />
+          </g>
+          <path d="M6 30h52v23a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#D9952A" />
+          <path d="M20 43h24" stroke="#FBF6EA" />
+        </svg>
+      );
+    case "merge":
+      return (
+        <svg {...common}>
+          <rect x="5" y="6" width="22" height="20" rx="2" fill="#FBF6EA" />
+          <rect x="37" y="6" width="22" height="20" rx="2" fill="#FBF6EA" />
+          <path d="M5 13h22M16 6v20M37 13h22M48 6v20" stroke-width="2" />
+          <path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5" />
+          <rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F" />
+          <path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2" />
+        </svg>
+      );
+    case "soon":
+      return (
+        <svg {...common}>
+          <path d="M8 26h48v28a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#2F3B2A" />
+          <path d="M8 26l46-12 2 8-46 12z" fill="#FBF6EA" transform="rotate(-8 8 26)" />
+          <path d="M14 21l6 9M26 18l6 9M38 15l6 9" stroke-width="3" transform="rotate(-8 8 26)" />
+          <path d="M8 36h48" stroke="#F2B632" />
+          <circle cx="32" cy="46" r="5" fill="#F2B632" />
+        </svg>
+      );
+  }
+}

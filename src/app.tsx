@@ -1,0 +1,67 @@
+import { useState } from "preact/hooks";
+import { useRoute } from "./lib/router";
+import { useToast } from "./lib/toast";
+import { prefersReducedMotion } from "./lib/env";
+import { InAppBanner } from "./components/InAppBanner";
+import { Intro } from "./components/Intro";
+import { Home } from "./pages/Home";
+import { ToolPage } from "./pages/ToolPage";
+
+const INTRO_KEY = "coody.intro.v1";
+
+/** The intro plays on the first visit to the home page only. DM deep links (/t/...) go straight to work. */
+function shouldPlayIntro() {
+  if (prefersReducedMotion()) return false;
+  if (new URLSearchParams(location.search).has("intro")) return true;
+  try {
+    return location.pathname === "/" && !localStorage.getItem(INTRO_KEY);
+  } catch {
+    return false;
+  }
+}
+
+export function App() {
+  const path = useRoute();
+  const [intro, setIntro] = useState(shouldPlayIntro);
+  const msg = useToast();
+
+  const tool = path.match(/^\/t\/([\w-]+)\/?$/);
+  const isHome = !tool;
+
+  return (
+    <>
+      <div class="frame-edge" aria-hidden="true" />
+      <div class="poster">
+        <InAppBanner />
+        {isHome ? (
+          <Home
+            ready={!intro}
+            onReplayIntro={() => {
+              window.scrollTo(0, 0);
+              setIntro(true);
+            }}
+          />
+        ) : (
+          <ToolPage id={tool[1]} key={tool[1]} />
+        )}
+      </div>
+      {intro && isHome && (
+        <Intro
+          onDone={() => {
+            try {
+              localStorage.setItem(INTRO_KEY, "1");
+            } catch {
+              /* private mode */
+            }
+            setIntro(false);
+          }}
+        />
+      )}
+      {msg && (
+        <div class="toast" role="status" key={msg}>
+          {msg}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,71 @@
+// ==========================================================
+// Tool registry: the ONE place that lists every tool.
+// Home grid, deep links (/t/<id>), and analytics all read from here.
+// New episode = new folder in src/tools/<id>/ + one entry below + its strings in strings/ar.ts.
+// ==========================================================
+import type { ComponentType } from "preact";
+import { ar } from "./strings/ar";
+import type { IconId } from "./components/ToolIcon";
+
+export interface ToolProps {
+  tool: ToolDef;
+}
+
+export interface ToolDef {
+  id: string;
+  icon: IconId;
+  titleAr: string;
+  shortAr: string;
+  promiseAr?: string;
+  episode?: number;
+  /** leave empty: the 2 newest episodes get the "جديد" stamp automatically */
+  isNew?: boolean;
+  colabUrl?: string;
+  /** "soon" = shows on the home grid but isn't rebuilt in the new app yet */
+  status: "ready" | "soon";
+  load?: () => Promise<{ default: ComponentType<ToolProps> }>;
+}
+
+export const TOOLS: ToolDef[] = [
+  {
+    id: "pdf",
+    icon: "pdf",
+    titleAr: ar.pdf.title,
+    shortAr: ar.pdf.short,
+    promiseAr: ar.pdf.promise,
+    episode: 6,
+    colabUrl: "",
+    status: "ready",
+    load: () => import("./tools/pdf"),
+  },
+  {
+    id: "photos",
+    icon: "photos",
+    titleAr: ar.photos.title,
+    shortAr: ar.photos.short,
+    episode: 5,
+    colabUrl: "",
+    status: "soon",
+  },
+  {
+    id: "merge",
+    icon: "merge",
+    titleAr: ar.merge.title,
+    shortAr: ar.merge.short,
+    episode: 4,
+    colabUrl: "https://colab.research.google.com/drive/1CBwxIH6ZHr-P_nOcNWd7dyMgPCNfRneh",
+    status: "soon",
+  },
+];
+
+export const toolRoute = (id: string) => `/t/${id}`;
+export const findTool = (id: string) => TOOLS.find((t) => t.id === id);
+
+/** "جديد" stamp: explicit isNew wins, otherwise the two newest episodes. */
+export function isNewTool(tool: ToolDef): boolean {
+  if (tool.isNew !== undefined) return tool.isNew;
+  const newest = TOOLS.map((t) => t.episode ?? 0)
+    .sort((a, b) => b - a)
+    .slice(0, 2);
+  return !!tool.episode && newest.includes(tool.episode);
+}

@@ -1,0 +1,83 @@
+/* ==========================================================
+   Coody design tokens: "أفيش السينما" (cinema poster)
+   ========================================================== */
+:root {
+  /* brand */
+  --red: #b5322b;
+  --red-deep: #8e241f;
+  --red-ink: #6e1a16;
+  --sun: #f2b632;
+  --sun-deep: #d9952a;
+  --paper: #fbf6ea;
+  --paper-2: #f6eedc;
+  --paper-3: #eadfc7;
+  --olive: #2f3b2a;
+  --olive-deep: #1d2619;
+  --navy: #141b2d;
+  --navy-2: #1e2740;
+  --ok: #2e7d4f;
+  --ok-deep: #1c5233;
+  --ink: #1e1b18;
+  --muted: #6b6257;
+  --cream-line: #fff6df;
+
+  /* terminal syntax */
+  --code-fg: #f6eedc;
+  --code-kw: #f2b632;
+  --code-str: #9fd8a8;
+  --code-cm: #8f98b3;
+
+  /* type */
+  --font-display: "Lalezar", "Cairo Variable", system-ui, sans-serif;
+  --font-body: "Cairo Variable", "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+
+  /* shape */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --line: 3px;
+  --press: 6px; /* depth of the chunky "pressed" shadow */
+  --tap: 48px;
+
+  /* space */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* motion */
+  --ease-pop: cubic-bezier(0.2, 1.5, 0.4, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 0.12s;
+  --t-med: 0.3s;
+
+  /* textures (tiny inline SVG, no requests) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --halftone: radial-gradient(rgba(181, 50, 43, 0.13) 1.1px, transparent 1.4px);
+  --halftone-sun: radial-gradient(rgba(217, 149, 42, 0.55) 1.6px, transparent 2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0s;
+    --t-med: 0s;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
