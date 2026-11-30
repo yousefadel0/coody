@@ -412,9 +412,6 @@ export function EmptyPicker({ promise, nudge, dragging, dropText, label, hint, i
     <>
       {promise && <p class="lead">{promise}</p>}
       <div class="picker">
-        <div class="picker-duo">
-          <DuoStage where="tool" mood={dragging ? "shocked" : "point"} size="190px" />
-        </div>
         <button type="button" class="btn btn--giant btn--shine" onClick={onPick}>
           {icon}
           {label}

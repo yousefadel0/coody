@@ -2,12 +2,13 @@
 // ~4.6s, CSS-driven (cheap on low-end phones), tap anywhere to skip.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ar } from "../strings/ar";
-import { mascotSrc } from "./Mascot";
+import { characters } from "../characters";
+import { hostLines } from "../strings/host-lines.ar";
 import { Skyline } from "./Skyline";
 import { vibrate } from "../lib/fx";
 import { track } from "../lib/analytics";
 
-const TOTAL_MS = 4500; // when the iris starts closing
+const TOTAL_MS = 5600; // when the iris starts closing
 const IRIS_MS = 650;
 
 export function Intro({ onDone }: { onDone: () => void }) {
@@ -23,7 +24,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   };
 
   useEffect(() => {
-    const t1 = setTimeout(() => vibrate(18), 2240); // the mascot lands
+    const t1 = setTimeout(() => vibrate(18), 2200); // يوسف lands on stage
     const t2 = setTimeout(() => vibrate([10, 40, 22]), 2600); // the logo stamps
     const t3 = setTimeout(() => finish(false), TOTAL_MS);
     const onKey = (e: KeyboardEvent) => (e.key === "Escape" || e.key === "Enter" || e.key === " ") && finish(true);
@@ -71,10 +72,20 @@ export function Intro({ onDone }: { onDone: () => void }) {
               ))}
             </div>
           </div>
-          <div class="i-mascot">
+          {/* يوسف + the glass jump onto the stage, then wink and say hi */}
+          <div class="i-host">
             <div class="i-puff i-puff--l" />
             <div class="i-puff i-puff--r" />
-            <img src={mascotSrc("celebrate")} alt="" width={400} height={400} />
+            <img class="i-host-a" src={characters.host.amazed.webp2x} alt="" width={600} height={600} />
+            <img class="i-host-b" src={characters.host.wink.webp2x} alt="" width={600} height={600} />
+            <div class="dbub dbub-host i-say i-say-host">
+              <span class="dbub-who">يوسف</span>
+              <span class="dbub-text">{hostLines.intro.host}</span>
+            </div>
+            <div class="dbub dbub-tea i-say i-say-tea">
+              <span class="dbub-who">الكوباية</span>
+              <span class="dbub-text">{hostLines.intro.tea}</span>
+            </div>
           </div>
           <div class="i-ribbon">
             <span>{ar.intro.ribbon}</span>

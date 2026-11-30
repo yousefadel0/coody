@@ -1,10 +1,12 @@
 // =====================================================================
-// كلام كودي والكوباية. كل اللي بيتقال على لسانهم هنا.
+// كلام يوسف والكوباية. كل اللي بيتقال على لسانهم هنا.
 // كل "حوار" = سطور ورا بعض: ["host" أو "tea", "الكلام", المود (اختياري)]
-//   host = كودي، tea = الكوباية اللي في إيده
+//   host = يوسف، tea = الكوباية اللي في إيده
 // المود بيغير شكلهم الاتنين: idle, talk, happy, laugh, point, celebrate, sip, wink, think, work, shocked, annoyed, bored, error, sulk
 // {n} {tool} {time} {name} {cups} أماكن بتتملي أوتوماتيك. زوّد حوارات براحتك، الكود بيختار عشوائي ومش بيكرر ورا بعض.
 // =====================================================================
+
+import type { HostPose } from "../characters";
 
 export type Who = "host" | "tea";
 export type DuoMood = "idle" | "talk" | "happy" | "laugh" | "point" | "celebrate" | "sip" | "wink" | "think" | "work" | "shocked" | "annoyed" | "bored" | "error" | "sulk";
@@ -19,6 +21,9 @@ export interface HostLines {
   poke: Record<"first" | "playful" | "suspicious" | "redirect" | "annoyed" | "dizzy" | "sulk" | "sulking" | "makeUp" | "stubborn" | "rapid" | "spill" | "longpress", DL>;
   tool: { intro: Record<string, DL>; picked: { few: DL; many: DL }; working: DL; success: Record<string, DL>; error: DL; options: Record<string, never>; leaving: DL };
   jamaeya: Record<"drawStart" | "land" | "drawDone" | "late" | "full" | "paid", DL>;
+  soon: DL;
+  tour: { steps: { target: string; pose: HostPose; host: string; tea: string }[]; next: string; done: string; skip: string };
+  intro: { host: string; tea: string };
   cups: string;
   menu: Record<"open" | "quiet" | "talk" | "soundOn" | "soundOff" | "replayTour", string>;
   onboarding: { hello: string; teaHello: string; steps: { title: string; body: string; icon: string }[]; next: string; start: string; skip: string };
@@ -91,7 +96,7 @@ export const hostLines: HostLines = {
   banter: [
     [["tea", "إنت مش هتشربني بقى؟ 🥶", "annoyed"], ["host", "لما أخلص الشغل", "think"], ["tea", "بقالك 3 ساعات بتقول كده 😤", "annoyed"]],
     [["host", "الناس بتحبني", "wink"], ["tea", "بيحبوني أنا يا عم 🙄", "annoyed"]],
-    [["tea", "هو إنت مين أصلًا؟", "think"], ["host", "أنا كودي!", "shocked"], ["tea", "لأ أنا كودي 😏", "wink"]],
+    [["tea", "هو إنت مين أصلًا؟", "think"], ["host", "أنا يوسف!", "shocked"], ["tea", "لأ أنا كودي 😏", "wink"]],
     [["host", "تعرفي إن بايثون اسمها على تعبان؟ 🐍", "talk"], ["tea", "يعني إنت بتشتغل مع تعابين؟ 😳", "shocked"]],
     [["tea", "حط سكر زيادة المرة الجاية", "bored"], ["host", "إنتي سكر أصلًا 😌", "wink"], ["tea", "طب خلاص 🥹", "happy"]],
     [["host", "النهارده هنعمل أداة جديدة", "talk"], ["tea", "وهتطلع حلوة زيي؟", "think"], ["host", "مفيش حاجة حلوة زيك", "wink"]],
@@ -287,17 +292,46 @@ export const hostLines: HostLines = {
       [["tea", "كله دفع! 🎉", "celebrate"], ["host", "شلة محترمة والله", "sip"]],
     ],
     paid: [
-      [["tea", "✅ {name} دفع!", "happy"]],
-      [["host", "عاش يا {name} 💪", "wink"]],
-      [["tea", "{name} راجل محترم 👌", "sip"]],
+      [["host", "{name} صارف النهارده ولا إيه؟ 😏", "wink"], ["tea", "ده شكله لسه قابض 💸", "laugh"]],
+      [["tea", "{name} دفع قبل ما نسأل 🫡", "happy"], ["host", "ناس محترمة والله، الشاي عليا", "sip"]],
+      [["host", "{name} فك الكيس 💰", "celebrate"], ["tea", "الكيس اتفك والجمعية اتحركت 🔥", "celebrate"]],
+      [["tea", "✅ {name} خلّص اللي عليه", "happy"], ["host", "ربنا يزيد ويبارك 🤲", "wink"]],
+      [["host", "{name} دفع؟ ده أنا اتخضيت 😳", "shocked"], ["tea", "بالراحة عليه، ده لسه صاحي من الصدمة 😂", "laugh"]],
+      [["tea", "{name} جاب الفلوس متطبّقة ونضيفة 😍", "happy"], ["host", "ده عامل حسابه من أول الشهر 💪", "wink"]],
     ],
   },
 
+  /* الجولة أول مرة: يوسف بيلف بيك على الشاشة نفسها، والحتة اللي بيتكلم عنها بتنور */
+  tour: {
+    steps: [
+      { target: ".hero-duo", pose: "wink", host: "أهلًا يا صاحبي 👋 أنا يوسف، ودي الكوباية… مساعدتي", tea: "مساعدتك؟! أنا الريّسة هنا 😎" },
+      { target: ".tiles", pose: "pointing", host: "دي أدواتنا: كل فيديو بننزله ليه أداة هنا. تدوس وتجرب على طول", tea: "ومن غير تسجيل ولا تنزيل 🙌" },
+      { target: ".tile", pose: "amazed", host: "اللي عليها ختم «جديد» دي آخر حاجة عملناها 🔥", tea: "دوس عليها، مش هتندم 😏" },
+      { target: ".privacy-term", pose: "mischievous", host: "ملفاتك مش بتخرج من موبايلك، ولا حتى إحنا بنشوفها 🙈", tea: "قسمًا ما ببص 🤞" },
+      { target: ".follow-btn", pose: "laughing", host: "وتابعنا، علشان كل حلقة فيها أداة جديدة 📲", tea: "ولو عايزنا نسكت، فيه زرار «⋯» جنبنا 🤐" },
+    ],
+    next: "اللي بعده",
+    done: "يلا بينا 🚀",
+    skip: "تخطّي",
+  },
+
+  /* لما حد يدوس على أداة لسه مانزلتش */
+  soon: [
+    [["host", "استنى يا معلم، لسه بنطبخها 🍳", "wink"], ["tea", "وأنا اللي بقلّب الحلة 🥄", "happy"]],
+    [["tea", "مش جاهزة لسه! 🙈", "shocked"], ["host", "الحلقة الجاية إن شاء الله، تابعنا علشان متفوتكش", "point"]],
+    [["host", "دي مفاجأة… لو قولتلك هتبقى مش مفاجأة 😏", "wink"], ["tea", "أنا أعرفها بس مش هقول 🤐", "wink"]],
+    [["tea", "استعجلت ليه؟ 😂", "laugh"], ["host", "بنحط عليها اللمسات الأخيرة، شوية صبر", "think"]],
+    [["host", "قريب جدًا… قرّب أوي 👀", "think"], ["tea", "قريب زي ما الشاي بيبرد كده 🥶", "bored"]],
+  ],
+
+  /* الانترو: أول حاجة بيقولوها وهما داخلين المسرح */
+  intro: { host: "أهلًا يا صاحبي! أنا يوسف 👋", tea: "وأنا الكوباية… النجمة الحقيقية 😎" },
+
   cups: "شربت معانا {cups} كوبايات ☕",
   menu: {
-    open: "إعدادات كودي",
-    quiet: "اسكت شوية يا كودي",
-    talk: "اتكلم يا كودي",
+    open: "إعدادات يوسف والكوباية",
+    quiet: "اسكتوا شوية يا يوسف",
+    talk: "اتكلموا تاني",
     soundOn: "شغّل الصوت",
     soundOff: "اقفل الصوت",
     replayTour: "شوف الجولة تاني",
@@ -305,7 +339,7 @@ export const hostLines: HostLines = {
 
   /* ---------- الجولة أول مرة ---------- */
   onboarding: {
-    hello: "أهلًا يا صاحبي 👋 أنا كودي. هنا بنحل مشاكلك في ثانية… وقبل ما الشاي يبرد ☕",
+    hello: "أهلًا يا صاحبي 👋 أنا يوسف. هنا بنحل مشاكلك في ثانية… وقبل ما الشاي يبرد ☕",
     teaHello: "وأنا الكوباية… النجمة الحقيقية 😎",
     steps: [
       { title: "أدوات لكل مشكلة", body: "كل حلقة فيها أداة جديدة. دوس على أي واحدة وجرّب على طول.", icon: "🧰" },

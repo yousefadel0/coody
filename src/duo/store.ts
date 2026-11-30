@@ -64,13 +64,26 @@ let bubbleId = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastSpoke = 0;
 let playing = false;
+let curPrio = 0;
+let touring = false;
 const pick = picker();
+
+/**
+ * The director: one bubble at a time, and the more important thing wins.
+ *   3 = a reaction to something YOU did (picked files, working, success, error, poking them)
+ *   2 = guidance (greeting, tool intro, arrival, tips)
+ *   1 = the two of them chatting on their own
+ */
+export type Prio = 1 | 2 | 3;
 const brain = createPokeBrain();
 
 const readTime = (t: string) => Math.min(4200, Math.max(1600, 900 + t.length * 55));
 
-function play(p: Play | readonly Line[] | null, opts: { force?: boolean } = {}) {
+function play(p: Play | readonly Line[] | null, opts: { force?: boolean; prio?: Prio } = {}) {
   if (!p) return;
+  const prio = opts.prio ?? (opts.force ? 3 : 2);
+  if (touring && prio < 3) return; // the tour has the floor
+  if (playing && prio < curPrio) return; // never interrupt something more important
   const isLines = (x: Play | readonly Line[]): x is readonly Line[] => Array.isArray(x);
   const lines = isLines(p) ? p : p.lines;
   const replies = isLines(p) ? undefined : p.replies;
@@ -82,6 +95,7 @@ function play(p: Play | readonly Line[] | null, opts: { force?: boolean } = {}) 
   }
   clearTimeout(timer);
   playing = true;
+  curPrio = prio;
   const id = ++seq;
   const step = (i: number) => {
     if (id !== seq) return;
@@ -89,6 +103,7 @@ function play(p: Play | readonly Line[] | null, opts: { force?: boolean } = {}) 
       timer = setTimeout(() => {
         if (id !== seq) return;
         playing = false;
+        curPrio = 0;
         set({ bubble: null, mood: state.restMood });
       }, replies?.length ? 5500 : 300);
       return;
@@ -118,19 +133,23 @@ function ctx(): Ctx {
 }
 
 /* ---------------------------- ambient banter ---------------------------- */
+// Polite: only on the home page, only after a full minute of calm, never while you're typing,
+// and at most 3 times per visit. Inside a tool they stay focused on helping you.
 let lastActivity = Date.now();
+let banterCount = 0;
 let banterTimer: ReturnType<typeof setInterval> | undefined;
 function startBanter() {
   if (banterTimer) return;
   const mark = () => (lastActivity = Date.now());
-  ["pointerdown", "keydown", "scroll"].forEach((e) => addEventListener(e, mark, { passive: true }));
+  ["pointerdown", "keydown", "scroll", "input"].forEach((e) => addEventListener(e, mark, { passive: true }));
   banterTimer = setInterval(() => {
-    const quietFor = Date.now() - Math.max(lastSpoke, lastActivity);
-    const onTool = location.pathname.startsWith("/t/");
-    // home: they chat every ~25 s of calm; inside a tool: at most once every ~40 s, never while busy
-    if (document.hidden || state.quiet || playing || state.restMood === "work") return;
-    if (quietFor < (onTool ? 40_000 : 25_000)) return;
-    play(pick(hostLines.banter));
+    if (document.hidden || state.quiet || playing || banterCount >= 3) return;
+    if (location.pathname !== "/") return;
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    if (Date.now() - Math.max(lastSpoke, lastActivity) < 60_000) return;
+    banterCount++;
+    play(pick(hostLines.banter), { prio: 1 });
   }, 5000);
 }
 
@@ -147,8 +166,8 @@ export const duo = {
   },
   play,
   /** one line from one of them (tool coaching, quick reactions) */
-  say(who: Who, text: string, mood?: DuoMood) {
-    play([[who, text, mood]] as Line[]);
+  say(who: Who, text: string, mood?: DuoMood, prio: Prio = 2) {
+    play([[who, text, mood]] as Line[], { prio });
   },
   dialogue(d: Dialogue | readonly Dialogue[], vars: Record<string, string | number> = {}) {
     const one = (Array.isArray(d[0]?.[0]) ? pick(d as readonly Dialogue[]) : d) as Dialogue;
@@ -184,7 +203,7 @@ export const duo = {
     set({ restMood: "work", mood: "work" });
     const tick = () => play(pick(hostLines.tool.working), { force: true });
     tick();
-    workLoop = setInterval(tick, 1700);
+    workLoop = setInterval(tick, 2300);
   },
   success(tool: string, vars: Record<string, string | number> = {}) {
     clearInterval(workLoop);
@@ -221,6 +240,11 @@ export const duo = {
     }
     set({ sound: on });
     if (on) pop();
+  },
+  /** while the tour runs, nobody else talks */
+  tour(on: boolean) {
+    touring = on;
+    if (on) duo.dismiss();
   },
   stage(delta: 1 | -1) {
     set({ stagesInView: Math.max(0, state.stagesInView + delta) });

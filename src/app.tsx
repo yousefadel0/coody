@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { useRoute } from "./lib/router";
+import { navigate, useRoute } from "./lib/router";
 import { useToast } from "./lib/toast";
 import { prefersReducedMotion } from "./lib/env";
 import { InAppBanner } from "./components/InAppBanner";
@@ -8,7 +8,7 @@ import { Home } from "./pages/Home";
 import { ToolPage } from "./pages/ToolPage";
 import { DuoCorner } from "./duo/Duo";
 import { duo } from "./duo/store";
-import { Onboarding, TOUR_KEY } from "./duo/Onboarding";
+import { Tour, TOUR_KEY } from "./duo/Tour";
 
 const seenTour = () => {
   try {
@@ -39,7 +39,10 @@ export function App() {
 
   useEffect(() => {
     duo.start();
-    const replay = () => setTour(true);
+    const replay = () => {
+      if (location.pathname !== "/") return navigate("/"), setTimeout(() => setTour(true), 600);
+      setTour(true);
+    };
     addEventListener("coody:tour", replay);
     return () => removeEventListener("coody:tour", replay);
   }, []);
@@ -81,7 +84,7 @@ export function App() {
         />
       )}
       {!intro && <DuoCorner />}
-      {tour && <Onboarding onDone={() => setTour(false)} />}
+      {tour && isHome && <Tour onDone={() => setTour(false)} />}
       {msg && (
         <div class="toast" role="status" key={msg}>
           {msg}

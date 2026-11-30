@@ -67,7 +67,7 @@ function DuoBubble({ b, pose }: { b: Bubble; pose: HostPose }) {
   const style = b.who === "tea" ? { "--gx": `${at.x}%`, "--gy": `${at.y}%` } : undefined;
   return (
     <div class={`dbub dbub-${b.who} ${b.replies?.length ? "has-replies" : ""}`} key={b.id} style={style} onClick={(e) => (e.stopPropagation(), duo.dismiss())}>
-      <span class="dbub-who">{b.who === "tea" ? "الكوباية" : "كودي"}</span>
+      <span class="dbub-who">{b.who === "tea" ? "الكوباية" : "يوسف"}</span>
       <span class="dbub-text">{b.text}</span>
       {!!b.replies?.length && (
         <span class="qr-row">
@@ -98,7 +98,7 @@ export function DuoFigure({ mood, where, eager }: { mood: DuoMood; where: "home"
     <button
       type="button"
       class={`duo-fig mo-${m.motion}`}
-      aria-label="كودي والكوباية، دوس عليهم"
+      aria-label="يوسف والكوباية، دوس عليهم"
       onClick={() => duo.poke(where)}
       onPointerDown={() => duo.pressStart()}
       onPointerUp={() => duo.pressEnd()}
@@ -148,14 +148,53 @@ export function DuoStage({ where, mood, size = "220px", class: cls = "", eager }
   );
 }
 
-/* ---------------- the corner duo that follows you around ---------------- */
+/* ---------------- the little menu: quiet / sound / tour ---------------- */
+function DuoMenu({ onClose }: { onClose: () => void }) {
+  const s = useDuo();
+  return (
+    <div class="duo-menu" role="menu">
+      <button role="menuitem" onClick={() => (duo.setQuiet(true), onClose())}>
+        🤫 {hostLines.menu.quiet}
+      </button>
+      <button role="menuitem" onClick={() => duo.setSound(!s.sound)}>
+        {s.sound ? `🔇 ${hostLines.menu.soundOff}` : `🔊 ${hostLines.menu.soundOn}`}
+      </button>
+      <button
+        role="menuitem"
+        onClick={() => {
+          onClose();
+          window.dispatchEvent(new Event("coody:tour"));
+        }}
+      >
+        🧭 {hostLines.menu.replayTour}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Home page, after you scroll past the hero: a small card fixed bottom-RIGHT (where your thumb is,
+ * never over a button). Bigger on desktop. On tool pages the DuoStrip takes over.
+ */
 export function DuoCorner() {
   const s = useDuo();
   const path = useRoute();
   const [menu, setMenu] = useState(false);
-  const onTool = path.startsWith("/t/");
+  const [scrolling, setScrolling] = useState(false);
+  // step aside while you scroll, come back when you stop: so he never sits on what you're reaching for
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const on = () => {
+      setScrolling(true);
+      clearTimeout(t);
+      t = setTimeout(() => setScrolling(false), 900);
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => (removeEventListener("scroll", on), clearTimeout(t));
+  }, []);
   const cups = totalRuns(readMemory());
-  const hidden = s.stagesInView > 0;
+  if (path.startsWith("/t/")) return null;
+  const hidden = s.stagesInView > 0 || (scrolling && !s.bubble);
   const pose = MOOD[s.mood].pose;
 
   if (s.quiet)
@@ -166,34 +205,63 @@ export function DuoCorner() {
     );
 
   return (
-    <aside class={`duo-corner ${onTool ? "on-tool" : ""} ${hidden ? "is-hidden" : s.bubble ? "is-out" : "is-peek"}`} aria-live="polite">
+    <aside class={`duo-corner ${hidden ? "is-hidden" : "is-in"}`} aria-live="polite">
       {s.bubble && !hidden && <DuoBubble b={s.bubble} pose={pose} />}
       <div class="duo-corner-fig">
-        <DuoFigure mood={s.mood} where={onTool ? "tool" : "home"} />
+        <DuoFigure mood={s.mood} where="home" />
         {cups > 0 && <span class="duo-cups">☕ {cups}</span>}
         <button class="duo-menu-btn" aria-label={hostLines.menu.open} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
           ⋯
         </button>
       </div>
-      {menu && (
-        <div class="duo-menu" role="menu">
-          <button role="menuitem" onClick={() => (duo.setQuiet(true), setMenu(false))}>
-            🤫 {hostLines.menu.quiet}
-          </button>
-          <button role="menuitem" onClick={() => duo.setSound(!s.sound)}>
-            {s.sound ? `🔇 ${hostLines.menu.soundOff}` : `🔊 ${hostLines.menu.soundOn}`}
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => {
-              setMenu(false);
-              window.dispatchEvent(new Event("coody:tour"));
-            }}
-          >
-            🧭 {hostLines.menu.replayTour}
-          </button>
-        </div>
-      )}
+      {menu && <DuoMenu onClose={() => setMenu(false)} />}
     </aside>
+  );
+}
+
+/**
+ * Inside a tool: a fixed strip under the title bar. يوسف on one side, whatever he or the glass
+ * says on the other. Nothing floats over the page, so it never covers a button or your files.
+ */
+export function DuoStrip({ hint }: { hint: string }) {
+  const s = useDuo();
+  const [menu, setMenu] = useState(false);
+  const [last, setLast] = useState<Bubble | null>(null);
+  useEffect(() => {
+    if (s.bubble) setLast(s.bubble);
+  }, [s.bubble?.id]);
+  if (s.quiet)
+    return (
+      <button class="duo-strip is-quiet" onClick={() => duo.setQuiet(false)}>
+        <img src="/mascot/point.webp" alt="" width={34} height={34} /> {hostLines.menu.talk}
+      </button>
+    );
+  const b = s.bubble ?? last;
+  const live = !!s.bubble;
+  return (
+    <div class={`duo-strip ${s.stagesInView > 0 ? "is-hidden" : ""}`} style={{ "--duo": "68px" }}>
+      <div class="duo-strip-fig">
+        <DuoFigure mood={s.mood} where="tool" />
+      </div>
+      <div class={`duo-strip-talk ${live ? "is-live" : ""} ${b?.who === "tea" ? "is-tea" : ""}`} aria-live="polite" onClick={() => duo.dismiss()}>
+        <span class="dbub-who">{b ? (b.who === "tea" ? "الكوباية" : "يوسف") : "يوسف"}</span>
+        <span class="duo-strip-text" key={b?.id ?? 0}>
+          {b ? b.text : hint}
+        </span>
+        {live && !!b?.replies?.length && (
+          <span class="qr-row">
+            {b.replies.map((r) => (
+              <button type="button" class="qr" key={r.label} onClick={(e) => (e.stopPropagation(), duo.reply(r))}>
+                {r.label}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      <button class="duo-menu-btn" aria-label={hostLines.menu.open} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+        ⋯
+      </button>
+      {menu && <DuoMenu onClose={() => setMenu(false)} />}
+    </div>
   );
 }

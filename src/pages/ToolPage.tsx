@@ -5,6 +5,7 @@ import { TOOLS, findTool, toolRoute, type ToolDef, type ToolProps } from "../too
 import { linkClick, navigate } from "../lib/router";
 import { track } from "../lib/analytics";
 import { duo } from "../duo/store";
+import { DuoStrip } from "../duo/Duo";
 import { Mascot } from "../components/Mascot";
 import { ToolIcon } from "../components/ToolIcon";
 
@@ -96,6 +97,7 @@ function ToolFrame({ children }: { children: ComponentChildren }) {
 export function ToolShell({ tool, children }: { tool: ToolDef; children: ComponentChildren }) {
   return (
     <div class="tool">
+      <div class="tool-top">
       <header class="toolbar">
         <a
           class="icon-btn"
@@ -119,6 +121,8 @@ export function ToolShell({ tool, children }: { tool: ToolDef; children: Compone
         <h1 class="toolbar-title display">{tool.titleAr}</h1>
         {tool.episode && <span class="ticket toolbar-ep">{t(ar.tool.episode, { n: tool.episode })}</span>}
       </header>
+      <DuoStrip hint={tool.promiseAr ?? tool.shortAr} />
+      </div>
       <div class="tool-main">{children}</div>
       <footer class="tool-footer">
         {tool.colabUrl && (

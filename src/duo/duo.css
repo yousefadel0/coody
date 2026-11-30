@@ -392,62 +392,57 @@
   justify-content: center;
 }
 
-/* ---------- the corner duo ---------- */
+/* ---------- the corner card (home, after the hero) ---------- */
 .duo-corner {
   position: fixed;
   z-index: 50;
-  left: max(8px, env(safe-area-inset-left));
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
   pointer-events: none;
-  --duo: 132px;
+  --duo: 104px;
 }
 @media (min-width: 520px) {
   .duo-corner {
-    left: max(8px, calc((100vw - var(--poster-max)) / 2 + 12px));
+    right: max(12px, calc((100vw - var(--poster-max)) / 2 + 16px));
   }
 }
-.duo-corner.on-tool {
-  --duo: 104px;
-}
-/* only lift above the sticky Go button on pages that have one */
-body:has(.dock) .duo-corner.on-tool {
-  bottom: calc(112px + env(safe-area-inset-bottom));
-}
-/* while peeking it hugs the edge, so it never sits on top of a button */
-.duo-corner.on-tool.is-peek .duo-corner-fig {
-  transform: translateX(-62%) rotate(8deg);
+@media (min-width: 960px) {
+  .duo-corner {
+    --duo: 180px;
+    bottom: 24px;
+  }
 }
 .duo-corner-fig {
   position: relative;
   width: var(--duo);
   height: var(--duo);
   pointer-events: auto;
-  transition: transform 0.55s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s;
+  border-radius: 50% 50% 18px 18px;
+  background: radial-gradient(circle at 50% 62%, rgba(242, 182, 50, 0.95) 0 48%, transparent 49%);
+  transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.25s;
 }
-/* peeking from the edge, sliding in when they talk */
-.duo-corner.is-peek .duo-corner-fig {
-  transform: translateX(-42%) rotate(6deg);
-}
-.duo-corner.is-out .duo-corner-fig {
-  transform: translateX(0) rotate(0);
+.duo-corner.is-in .duo-corner-fig {
+  transform: none;
 }
 .duo-corner.is-hidden .duo-corner-fig {
-  transform: translateX(-120%);
+  transform: translateY(130%) scale(0.8);
   opacity: 0;
   pointer-events: none;
 }
 .duo-corner .dbub {
   pointer-events: auto;
-  bottom: calc(var(--duo) + 8px);
-  left: 4px;
+  bottom: calc(var(--duo) + 6px);
+  right: 0;
+  left: auto;
   translate: 0 0;
-  transform-origin: 20% 100%;
+  transform-origin: 85% 100%;
 }
 .duo-corner .dbub::after {
-  left: 40px;
+  left: auto;
+  right: calc(var(--duo) * 0.35);
 }
 .duo-corner .dbub-tea::after {
-  left: 18px;
+  right: calc(var(--duo) * 0.7);
 }
 .duo-cups {
   position: absolute;
@@ -476,8 +471,9 @@ body:has(.dock) .duo-corner.on-tool {
 }
 .duo-menu {
   position: absolute;
+  z-index: 8;
   bottom: calc(var(--duo) + 8px);
-  left: 8px;
+  right: 0;
   display: grid;
   min-width: 200px;
   pointer-events: auto;
@@ -500,7 +496,7 @@ body:has(.dock) .duo-corner.on-tool {
 .duo-mini {
   position: fixed;
   z-index: 50;
-  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   bottom: calc(14px + env(safe-area-inset-bottom));
   width: 52px;
   height: 52px;
@@ -519,159 +515,218 @@ body:has(.dock) .duo-corner.on-tool {
   .duo-corner-fig {
     transition: opacity 0.2s;
   }
-  .duo-corner.is-peek .duo-corner-fig,
-  .duo-corner.is-out .duo-corner-fig {
+  .duo-corner.is-hidden .duo-corner-fig {
     transform: none;
   }
 }
 
-/* ---------- first-visit onboarding ---------- */
-.onboard {
+/* ---------- the strip under a tool's title bar ---------- */
+.tool-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.tool-top .toolbar {
+  position: relative;
+}
+.duo-strip {
+  --duo: 68px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 78px;
+  padding: 4px 12px 4px 10px;
+  background: var(--paper);
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  border-bottom: var(--line) solid var(--ink);
+  box-shadow: 0 4px 0 rgba(30, 27, 24, 0.12);
+  transition: max-height 0.3s var(--ease-out), opacity 0.25s;
+  max-height: 140px;
+}
+.duo-strip.is-hidden {
+  max-height: 0;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-bottom-width: 0;
+}
+.duo-strip-fig {
+  position: relative;
+  flex: none;
+  width: var(--duo);
+  height: var(--duo);
+  align-self: flex-end;
+}
+.duo-strip-talk {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+.duo-strip-talk.is-live {
+  opacity: 1;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.duo-strip-talk.is-tea {
+  background: var(--red);
+  color: var(--paper);
+}
+.duo-strip-text {
+  display: block;
+  animation: line-in 0.3s var(--ease-out) both;
+}
+.duo-strip .duo-menu-btn {
+  position: static;
+  flex: none;
+}
+.duo-strip .duo-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
+  right: 8px;
+}
+.duo-strip.is-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  border: 0;
+  border-bottom: 2px dashed var(--ink);
+  background: var(--paper-2);
+  font-weight: 800;
+}
+@media (min-width: 960px) {
+  .duo-strip {
+    --duo: 84px;
+    padding-inline: max(16px, calc((100% - 1100px) / 2));
+  }
+}
+
+/* ---------- the tour: spotlight on the real screen ---------- */
+.tour {
   position: fixed;
   inset: 0;
   z-index: 95;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  overflow: hidden;
-  background: var(--paper-2);
-  animation: drop-in 0.35s var(--ease-out) both;
 }
-.onboard-rays {
+.tour-shade {
   position: absolute;
+  inset: 0;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 22px;
+  box-shadow: 0 0 0 4px var(--sun), 0 0 0 9999px rgba(20, 27, 45, 0.74);
+  pointer-events: none;
+  transition: left 0.45s var(--ease-out), top 0.45s var(--ease-out), width 0.45s var(--ease-out), height 0.45s var(--ease-out);
+  animation: spot-pulse 1.6s ease-in-out infinite;
+}
+@keyframes spot-pulse {
+  50% {
+    box-shadow: 0 0 0 8px var(--sun), 0 0 0 9999px rgba(20, 27, 45, 0.74);
+  }
+}
+.tour-card {
+  position: fixed;
   left: 50%;
-  top: 40%;
-  width: 1600px;
-  height: 1600px;
-  margin: -800px 0 0 -800px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, var(--sun) 0 7.5deg, #f7d27a 7.5deg 15deg);
-  animation: spin 80s linear infinite;
-  opacity: 0.9;
-}
-.onboard-skip {
-  position: absolute;
-  z-index: 3;
-  top: calc(20px + env(safe-area-inset-top));
-  left: 16px;
-  min-height: 40px;
-  padding: 2px 16px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  font-weight: 800;
-  box-shadow: 0 3px 0 var(--ink);
-}
-.onboard-host {
-  position: relative;
-  z-index: 2;
-  align-self: end;
-  justify-self: end; /* RTL: the left side, so his bubble opens toward the screen */
-  width: min(40vw, 190px);
-  margin-left: 5vw;
-  transform-origin: 50% 100%;
-  transition: transform 0.6s var(--ease-pop), width 0.6s var(--ease-pop);
-  animation: onboard-walk 0.9s 0.15s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
-}
-.onboard-host img {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 6px 0 rgba(30, 27, 24, 0.3));
-}
-.onboard-host.is-small {
-  transform: scale(0.62) translateY(-6%);
-}
-@keyframes onboard-walk {
-  0% {
-    transform: translateX(-140%) rotate(-8deg);
-  }
-  55% {
-    transform: translateX(8%) rotate(3deg);
-  }
-  75% {
-    transform: translateX(-3%) rotate(-1deg) scale(1.02, 0.98);
-  }
-  100% {
-    transform: none;
-  }
-}
-.onboard-bubble {
-  bottom: 84%;
-  left: 55%;
-  translate: 0 0;
-  width: min(270px, 62vw);
-  font-size: 15px;
-}
-.onboard-bubble.dbub-host::after {
-  left: 16px;
-}
-.onboard-tea {
-  bottom: 58%;
-  left: 78%;
-}
-.onboard-tea::after {
-  left: 14px;
-}
-.onboard-tour {
-  position: relative;
-  z-index: 2;
+  translate: -50% 0;
+  width: min(460px, calc(100vw - 20px));
   display: grid;
-  gap: 12px;
-  padding: 0 16px calc(20px + env(safe-area-inset-bottom));
-  max-width: 520px;
-  width: 100%;
-  margin: 0 auto;
-  animation: drop-in 0.4s var(--ease-pop) both;
-}
-.onboard-track {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  gap: 12px;
-}
-.onboard-track::-webkit-scrollbar {
-  display: none;
-}
-.onboard-card {
-  flex: 0 0 100%;
-  scroll-snap-align: center;
-  padding: 18px;
-  text-align: center;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  padding: 12px 12px 10px;
   background: var(--paper);
+  background-image: var(--grain);
+  background-size: 160px 160px;
   border: var(--line) solid var(--ink);
   border-radius: var(--r-xl);
-  box-shadow: 0 6px 0 var(--olive);
+  box-shadow: 0 6px 0 var(--ink);
+  animation: tour-in 0.45s var(--ease-pop) both;
 }
-.onboard-icon {
-  font-size: 44px;
+.tour-card.at-bottom {
+  bottom: calc(14px + env(safe-area-inset-bottom));
 }
-.onboard-card h2 {
-  margin: 4px 0;
-  font-size: var(--fs-2xl);
-  color: var(--red);
+.tour-card.at-top {
+  top: calc(14px + env(safe-area-inset-top));
 }
-.onboard-card p {
-  margin: 0;
-  font-weight: 700;
-  line-height: 1.8;
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
 }
-.onboard-dots {
-  display: flex;
-  justify-content: center;
+.tour-host {
+  position: relative;
+  width: var(--duo);
+  height: var(--duo);
+  align-self: end;
+  margin-top: -40px;
+  animation: duo-bounce 1.2s var(--ease-out) infinite;
+}
+.tour-talk {
+  display: grid;
   gap: 8px;
+  align-content: start;
 }
-.onboard-dots button {
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: 2px solid var(--ink);
+.tour-say {
+  position: relative;
+  inset: auto;
+  translate: none;
+  width: auto;
+  max-width: none;
+  font-size: 15px;
+}
+.tour-say.dbub-host::after {
+  left: auto;
+  right: -9px;
+  bottom: 14px;
+  transform: rotate(-45deg);
+}
+.tour-say-tea {
+  justify-self: end;
+}
+.tour-say-tea::after {
+  display: none;
+}
+.tour-ctl {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tour-next {
+  width: auto;
+  min-height: 48px;
+  margin-inline-start: auto;
+  font-size: var(--fs-lg);
+}
+.tour-dots {
+  display: flex;
+  gap: 5px;
+}
+.tour-dots i {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
+  border: 2px solid var(--ink);
   background: var(--paper);
 }
-.onboard-dots button[aria-selected="true"] {
-  background: var(--red);
-  width: 30px;
+.tour-dots i.on {
+  width: 22px;
   border-radius: 999px;
+  background: var(--red);
 }
 
 /* the hero duo + home bits */

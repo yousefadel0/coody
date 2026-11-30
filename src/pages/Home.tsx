@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { ar, t } from "../strings/ar";
 import { TOOLS, findTool, isNewTool, toolRoute, type ToolDef } from "../tools";
 import { linkClick } from "../lib/router";
-import { toast } from "../lib/toast";
 import { track } from "../lib/analytics";
 import { detectInApp, detectOS, isStandalone } from "../lib/env";
 import { countVisit, readMemory, totalRuns } from "../lib/memory";
@@ -57,7 +56,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
           {TOOLS.map((tool, i) => (
             <Tile key={tool.id} tool={tool} i={i} recent={tool.id === lastTool?.id} />
           ))}
-          <div class="tile tile--soon" style={{ "--i": TOOLS.length }} aria-hidden="true">
+          <button type="button" class="tile tile--soon" style={{ "--i": TOOLS.length }} onClick={() => duo.dialogue(hostLines.soon)}>
             <div class="tile-art">
               <ToolIcon id="soon" size={60} />
             </div>
@@ -65,7 +64,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
               <span class="tile-title display">أداة جديدة</span>
               <span class="tile-short">في الحلقة الجاية</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <div class="home-extras">
@@ -186,7 +185,7 @@ function Tile({ tool, i, recent }: { tool: ToolDef; i: number; recent: boolean }
   );
   if (!ready)
     return (
-      <button class="tile is-soon" style={{ "--i": i }} onClick={() => toast(ar.home.soonToast)}>
+      <button class="tile is-soon" style={{ "--i": i }} onClick={() => duo.dialogue(hostLines.soon)}>
         {content}
       </button>
     );
