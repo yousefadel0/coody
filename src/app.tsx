@@ -9,6 +9,13 @@ import { ToolPage } from "./pages/ToolPage";
 import { DuoCorner } from "./duo/Duo";
 import { duo } from "./duo/store";
 import { Tour, TOUR_KEY } from "./duo/Tour";
+import { PlusSheet, handleUnlockLink } from "./plus/PlusSheet";
+import { freeLeft, isMetered, isPlus } from "./plus/state";
+import { hostLines } from "./strings/host-lines.ar";
+import { lazy, Suspense } from "preact/compat";
+
+// the admin page is a separate chunk: it never loads for normal visitors
+const Admin = lazy(() => import("./plus/Admin"));
 
 const seenTour = () => {
   try {
@@ -39,6 +46,13 @@ export function App() {
 
   useEffect(() => {
     duo.start();
+    handleUnlockLink();
+    // the last free use of the week: a heads-up, never a wall
+    const used = (e: Event) => {
+      const tool = (e as CustomEvent).detail as string;
+      if (isMetered(tool) && !isPlus() && freeLeft(tool) === 0) setTimeout(() => duo.dialogue(hostLines.plus.last), 7000);
+    };
+    addEventListener("coody:used", used);
     const replay = () => {
       if (location.pathname !== "/") return navigate("/"), setTimeout(() => setTour(true), 600);
       setTour(true);
@@ -51,6 +65,12 @@ export function App() {
     if (!intro && path === "/" && !seenTour()) setTour(true);
   }, [intro]);
 
+  if (path === "/admin")
+    return (
+      <Suspense fallback={null}>
+        <Admin />
+      </Suspense>
+    );
   const tool = path.match(/^\/t\/([\w-]+)\/?$/);
   const isHome = !tool;
 
@@ -85,6 +105,7 @@ export function App() {
       )}
       {!intro && <DuoCorner />}
       {tour && isHome && <Tour onDone={() => setTour(false)} />}
+      <PlusSheet />
       {msg && (
         <div class="toast" role="status" key={msg}>
           {msg}

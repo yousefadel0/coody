@@ -1,3 +1,4 @@
+import { recordUse } from "../plus/state";
 import { ar } from "../strings/ar";
 
 // What Coody remembers about you, stored ONLY on your phone (localStorage). Nothing is sent anywhere.
@@ -51,6 +52,9 @@ export function countVisit(): Memory {
 }
 
 export function rememberRun(tool: string, items: number) {
+  // counts toward the weekly free uses (kept on this phone), and tells the duo
+  recordUse(tool);
+  dispatchEvent(new CustomEvent("coody:used", { detail: tool }));
   writeMemory((m) => {
     m.runs[tool] = (m.runs[tool] || 0) + 1;
     m.items += items;

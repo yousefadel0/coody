@@ -27,6 +27,7 @@ export interface HostLines {
   poke: Record<"first" | "playful" | "suspicious" | "redirect" | "annoyed" | "dizzy" | "sulk" | "sulking" | "makeUp" | "stubborn" | "rapid" | "spill" | "longpress", DL>;
   tool: { intro: Record<string, DL>; picked: { few: DL; many: DL }; working: DL; success: Record<string, DL>; error: DL };
   jamaeya: Record<"drawStart" | "land" | "drawDone" | "late" | "full" | "paid", DL>;
+  plus: Record<"limit" | "last" | "welcome" | "greet" | "renew", DL>;
   soon: DL;
   tour: { steps: { target: string; pose: HostPose; host: string; tea: string }[]; next: string; done: string; skip: string };
   intro: { host: string; tea: string };
@@ -299,6 +300,35 @@ export const hostLines: HostLines = {
       [["tea", "✅ {name} خلّص اللي عليه", "happy"], ["host", "ربنا يزيد ويبارك 🤲", "wink"]],
       [["host", "{name} دفع؟ ده أنا اتخضيت 😳", "shocked"], ["tea", "بالراحة عليه، ده لسه صاحي من الصدمة 😂", "laugh"]],
       [["tea", "{name} جاب الفلوس متطبّقة ونضيفة 😍", "happy"], ["host", "ده عامل حسابه من أول الشهر 💪", "wink"]],
+    ],
+  },
+
+  /* كودي بلس ✦ */
+  plus: {
+    // لما المرات المجانية تخلص
+    limit: [
+      [["host", "استخدمت الأداة دي كتير الأسبوع ده 💪", "wink"], ["tea", "كودي بلس بيفتحها من غير حدود… بتمن كوبايتين شاي ☕", "happy"]],
+      [["tea", "إنت شغال جامد النهارده 😎", "celebrate"], ["host", "ومع بلس تشتغل براحتك من غير حد", "point"]],
+      [["host", "خلصت المرات المجانية للأسبوع ده", "think"], ["tea", "يا تستنى الأسبوع الجاي، يا كوبايتين شاي ونفضل مع بعض ☕", "wink"]],
+    ],
+    // آخر مرة ببلاش
+    last: [
+      [["tea", "دي آخر مرة ببلاش الأسبوع ده ☕", "talk"], ["host", "استمتع بيها 😉", "wink"]],
+      [["host", "خلي بالك، دي آخر مرة مجانية الأسبوع ده", "talk"], ["tea", "ولو احتجت أكتر، بلس موجود ✦", "happy"]],
+    ],
+    // اتفعّل
+    welcome: [
+      [["host", "أهلًا بيك في كودي بلس ✦", "celebrate"], ["tea", "كده بقينا أصحاب رسمي 🥹", "happy"]],
+      [["tea", "بلس اتفعّل! 🎉", "celebrate"], ["host", "اشتغل براحتك، مفيش حدود", "sip"]],
+    ],
+    // ترحيب المشترك
+    greet: [
+      [["host", "أهلًا يا بلس ✦ 😎", "wink"], ["tea", "عضو مميز وصل! افسحوا الطريق 🎉", "celebrate"]],
+      [["tea", "المشترك الحلو رجع ✦", "happy"], ["host", "الأدوات كلها تحت أمرك", "sip"]],
+    ],
+    // الاشتراك قرّب يخلص
+    renew: [
+      [["host", "اشتراكك فاضله {n} يوم ⏳", "think"], ["tea", "جدّد علشان منفترقش 🥹", "sulk"]],
     ],
   },
 

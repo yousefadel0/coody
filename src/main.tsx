@@ -12,6 +12,7 @@ import "./styles/home.css";
 import "./styles/tool.css";
 import "./styles/viral.css";
 import "./duo/duo.css";
+import "./plus/plus.css";
 import { App } from "./app";
 import { upgradeLegacyHash } from "./lib/router";
 import { initAnalytics } from "./lib/analytics";

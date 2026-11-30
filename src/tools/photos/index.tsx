@@ -9,6 +9,8 @@ import { fmtSize, today } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { vibrate } from "../../lib/fx";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
+import { PLUS } from "../../plus/config";
 import { IMG_RE, VID_RE, folderLabel, type Split } from "./dates";
 import type { PhotoOptions, PhotoProgress, PhotoResult } from "./engine";
 import { runOrganize } from "./client";
@@ -51,6 +53,7 @@ export default function PhotosTool({ tool }: ToolProps) {
   }
 
   async function run() {
+    if (!gate(tool.id, { n: files.length, limit: PLUS.sizes.photos, what: "صورة وفيديو" })) return;
     track("tool_run", { tool: tool.id, n: files.length, split: opts.split, dedupe: opts.dedupe });
     setPhase("working");
     setFrac(0);

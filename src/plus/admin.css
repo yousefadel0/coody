@@ -1,0 +1,196 @@
+.admin {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 18px 14px 60px;
+  display: grid;
+  gap: 14px;
+  background: var(--paper-2);
+  min-height: 100dvh;
+}
+.admin-head h1 {
+  margin: 0;
+  color: var(--red);
+  font-size: 28px;
+}
+.admin-head p {
+  margin: 0;
+  font-weight: 800;
+}
+.admin-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.admin-tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 800;
+}
+.admin-tabs button.on {
+  background: var(--red);
+  color: var(--paper);
+}
+.admin-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 0 5px 0 var(--olive);
+}
+.admin-form {
+  display: grid;
+  gap: 12px;
+}
+.admin-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 800;
+}
+.admin input:not([type="checkbox"]),
+.admin textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-size: 16px;
+}
+.admin-check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 2px dashed var(--red);
+  border-radius: var(--r-md);
+}
+.admin-check input {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.admin-row {
+  display: flex;
+  gap: 6px;
+}
+.admin-row button {
+  flex: 1;
+  min-height: 46px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-weight: 800;
+}
+.admin-row button.on {
+  background: var(--sun);
+}
+.admin-made {
+  display: grid;
+  gap: 10px;
+}
+.admin-made h2 {
+  margin: 0;
+  color: var(--ok);
+}
+.admin-made pre {
+  margin: 0;
+  padding: 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-body);
+  font-size: 13px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+}
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.admin-list li {
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  overflow: hidden;
+}
+.admin-row-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.admin-row-head em {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 13px;
+}
+.st-active em {
+  color: var(--ok);
+}
+.st-soon em {
+  color: var(--sun-deep);
+}
+.st-expired em {
+  color: var(--red);
+}
+.admin-row-head small {
+  color: var(--muted);
+}
+.admin-detail {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.admin-detail table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.admin-detail th,
+.admin-detail td {
+  padding: 4px;
+  border-bottom: 1px solid var(--paper-3);
+  text-align: start;
+}
+.admin-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.admin-actions .btn {
+  min-height: 46px;
+  font-size: var(--fs-md);
+}
+.admin-stats {
+  grid-template-columns: 1fr 1fr;
+}
+.admin-stats div {
+  display: grid;
+  justify-items: center;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  text-align: center;
+}
+.admin-stats b {
+  font-family: var(--font-display);
+  font-size: 34px;
+  color: var(--red);
+}
+.admin-backup label.btn {
+  cursor: pointer;
+}

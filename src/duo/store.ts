@@ -2,6 +2,8 @@
 // between them, reactions to what the user does, and the "quiet" / sound settings.
 import { useEffect, useState } from "preact/hooks";
 import { hostLines, type DuoMood, type Dialogue, type Line, type Who } from "../strings/host-lines.ar";
+import { plusStatus } from "../plus/state";
+import { PLUS } from "../plus/config";
 import { createPokeBrain, fillLines, greetingFor, picker, type Action, type Ctx, type Play, type QuickReply } from "./script";
 import { countVisit, readMemory } from "../lib/memory";
 import { TOOLS, toolRoute } from "../tools";
@@ -178,6 +180,9 @@ export const duo = {
   },
   greet(leftEmpty: boolean) {
     const c = ctx();
+    const p = plusStatus();
+    if (p.active && p.daysLeft !== undefined && p.daysLeft <= PLUS.remindDays) return play(fillLines(pick(hostLines.plus.renew), { n: p.daysLeft }));
+    if (p.active && !leftEmpty && Math.random() < 0.4) return play(fillLines(pick(hostLines.plus.greet), {}));
     play(greetingFor(c, leftEmpty, pick));
   },
   arrival(toolTitle: string) {

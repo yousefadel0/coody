@@ -11,6 +11,8 @@ import { toast } from "../../lib/toast";
 import { confetti, vibrate } from "../../lib/fx";
 import { track } from "../../lib/analytics";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
+import { PLUS } from "../../plus/config";
 import { DEMO_NAMES, isDemo, tap, wait } from "../../lib/demo";
 import { prefersReducedMotion } from "../../lib/env";
 import {
@@ -113,6 +115,7 @@ export default function JamaeyaTool({ tool }: ToolProps) {
           <button
             class="btn btn--giant"
             onClick={() => {
+              if (!gate(tool.id, { n: all.length + 1, limit: PLUS.sizes.jamaeyas, what: "جمعية" })) return;
               setCur(blank());
               setStep("setup");
             }}

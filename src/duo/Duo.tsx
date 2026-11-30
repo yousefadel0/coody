@@ -7,6 +7,8 @@ import { MOOD, type GlassFx as Fx } from "./script";
 import { useRoute } from "../lib/router";
 import { readMemory, totalRuns } from "../lib/memory";
 import { hostLines } from "../strings/host-lines.ar";
+import { openPlus, usePlus } from "../plus/state";
+import { ar } from "../strings/ar";
 import type { DuoMood } from "../strings/host-lines.ar";
 
 /* ---------------- the drawing ---------------- */
@@ -151,8 +153,18 @@ export function DuoStage({ where, mood, size = "220px", class: cls = "", eager }
 /* ---------------- the little menu: quiet / sound / tour ---------------- */
 function DuoMenu({ onClose }: { onClose: () => void }) {
   const s = useDuo();
+  const plus = usePlus();
   return (
     <div class="duo-menu" role="menu">
+      <button
+        role="menuitem"
+        onClick={() => {
+          onClose();
+          openPlus();
+        }}
+      >
+        ✦ {plus.active ? ar.plus.account : ar.plus.entry}
+      </button>
       <button role="menuitem" onClick={() => (duo.setQuiet(true), onClose())}>
         🤫 {hostLines.menu.quiet}
       </button>
@@ -178,6 +190,7 @@ function DuoMenu({ onClose }: { onClose: () => void }) {
  */
 export function DuoCorner() {
   const s = useDuo();
+  const plus = usePlus();
   const path = useRoute();
   const [menu, setMenu] = useState(false);
   const [scrolling, setScrolling] = useState(false);
@@ -210,6 +223,7 @@ export function DuoCorner() {
       <div class="duo-corner-fig">
         <DuoFigure mood={s.mood} where="home" />
         {cups > 0 && <span class="duo-cups">☕ {cups}</span>}
+        {plus.active && <span class="plus-badge">{ar.plus.badge}</span>}
         <button class="duo-menu-btn" aria-label={hostLines.menu.open} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
           ⋯
         </button>
@@ -225,6 +239,7 @@ export function DuoCorner() {
  */
 export function DuoStrip({ hint }: { hint: string }) {
   const s = useDuo();
+  const plus = usePlus();
   const [menu, setMenu] = useState(false);
   const [last, setLast] = useState<Bubble | null>(null);
   useEffect(() => {
@@ -242,6 +257,7 @@ export function DuoStrip({ hint }: { hint: string }) {
     <div class={`duo-strip ${s.stagesInView > 0 ? "is-hidden" : ""}`} style={{ "--duo": "68px" }}>
       <div class="duo-strip-fig">
         <DuoFigure mood={s.mood} where="tool" />
+        {plus.active && <span class="plus-badge">{ar.plus.badge}</span>}
       </div>
       <div class={`duo-strip-talk ${live ? "is-live" : ""} ${b?.who === "tea" ? "is-tea" : ""}`} aria-live="polite" onClick={() => duo.dismiss()}>
         <span class="dbub-who">{b ? (b.who === "tea" ? "الكوباية" : "يوسف") : "يوسف"}</span>

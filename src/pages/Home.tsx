@@ -12,6 +12,8 @@ import { hostLines } from "../strings/host-lines.ar";
 import { Skyline } from "../components/Skyline";
 import { ToolIcon } from "../components/ToolIcon";
 import { PyComment } from "../components/ui";
+import { openPlus, usePlus } from "../plus/state";
+import { PLUS } from "../plus/config";
 
 const IG_URL = "https://www.instagram.com/c0ody/";
 
@@ -21,6 +23,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
   useReveal(root, [ready]);
 
   const runs = totalRuns(mem.now);
+  const plus = usePlus();
   const lastTool = mem.now.lastTool ? findTool(mem.now.lastTool) : undefined;
 
   return (
@@ -66,6 +69,16 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
             </div>
           </button>
         </div>
+
+        <button type="button" class="plus-entry reveal" onClick={() => openPlus()}>
+          <span class="plus-star" aria-hidden="true">
+            ✦
+          </span>
+          <span>
+            <b>{plus.active ? ar.plus.account : ar.plus.entry}</b>
+            <small>{plus.active ? t(ar.plus.activeUntil, { date: new Date(plus.until!).toLocaleDateString("en-GB") }) : t(ar.plus.entrySub, { price: PLUS.priceEGP })}</small>
+          </span>
+        </button>
 
         <div class="home-extras">
           <PrivacyTerminal />

@@ -9,6 +9,8 @@ import { byNaturalName, fmtSize, isHeic, isImage, today } from "../../lib/format
 import { track } from "../../lib/analytics";
 import { vibrate } from "../../lib/fx";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
+import { PLUS } from "../../plus/config";
 import { getEngine } from "./client";
 import type { PageSize, PdfOptions, Progress, Quality } from "./engine";
 
@@ -121,6 +123,7 @@ export default function PdfTool({ tool }: ToolProps) {
     if (override) setOpts(o);
     const usable = items.filter((it) => it.status === "ok");
     if (!usable.length) return;
+    if (!gate(tool.id, { n: usable.length, limit: PLUS.sizes.pdfPages, what: "صفحة" })) return;
     track("tool_run", { tool: tool.id, n: usable.length, size: o.size, quality: o.quality, scan: o.scan });
     setPhase("working");
     setFrac(0);

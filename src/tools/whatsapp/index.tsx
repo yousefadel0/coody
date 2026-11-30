@@ -8,6 +8,7 @@ import { preloadMascot } from "../../components/Mascot";
 import { DropOverlay, EmptyPicker, Guide, HiddenInput, Oops, ResultHero, StoryShare, Switch, WorkingStage, useFileDrop, useTerminal } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
 import { copyText } from "../../lib/share";
 import { toast } from "../../lib/toast";
 import { today } from "../../lib/format";
@@ -46,6 +47,7 @@ export default function WhatsAppTool({ tool }: ToolProps) {
   const nm = (n: string) => (showPhones ? n : maskPhone(n));
 
   async function run(file: File) {
+    if (!gate(tool.id)) return;
     track("tool_run", { tool: tool.id });
     setPhase("working");
     setFrac(0.1);

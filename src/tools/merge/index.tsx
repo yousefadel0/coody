@@ -9,6 +9,8 @@ import { byNaturalName, fmtSize, today } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { vibrate } from "../../lib/fx";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
+import { PLUS } from "../../plus/config";
 import type { MergeOptions, MergeProgress, MergeResult } from "./engine";
 import { runMerge } from "./client";
 
@@ -53,6 +55,7 @@ export default function MergeTool({ tool }: ToolProps) {
   }
 
   async function run() {
+    if (!gate(tool.id, { n: files.length, limit: PLUS.sizes.mergeFiles, what: "ملفات" })) return;
     track("tool_run", { tool: tool.id, n: files.length, source: opts.source, allSheets: opts.allSheets, dedupe: opts.dedupe });
     setPhase("working");
     setFrac(0);

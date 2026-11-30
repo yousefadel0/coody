@@ -8,6 +8,7 @@ import { preloadMascot } from "../../components/Mascot";
 import { DropOverlay, EmptyPicker, Guide, HiddenInput, Oops, ResultHero, StoryShare, WorkingStage, useFileDrop, useTerminal } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { rememberRun } from "../../lib/memory";
+import { gate } from "../../plus/state";
 import { downloadFile } from "../../lib/share";
 import { today } from "../../lib/format";
 import { vibrate } from "../../lib/fx";
@@ -57,6 +58,7 @@ export default function FollowBackTool({ tool }: ToolProps) {
 
   async function run(files: File[]) {
     if (!files.length) return;
+    if (!gate(tool.id)) return;
     track("tool_run", { tool: tool.id, files: files.length });
     setPhase("working");
     setFrac(0.15);
