@@ -1,5 +1,5 @@
 // Poster-style tool icons: thick ink outline, flat brand fills. Hand-drawn SVG, no icon font.
-export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split";
+export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split" | "jamaeya";
 
 const INK = "#1E1B18";
 
@@ -38,6 +38,12 @@ export function ToolIcon({ id, size = 64 }: { id: IconId; size?: number }) {
           <path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5" />
           <rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F" />
           <path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2" />
+        </svg>
+      );
+    case "jamaeya":
+      return (
+        <svg {...common}>
+          <circle cx="22" cy="44" r="14" fill="#F2B632" /><path d="M22 36v16M18 40c0-3 8-3 8 0s-8 3-8 6 8 3 8 0" stroke-width="2.2" /><rect x="30" y="6" width="28" height="28" rx="6" fill="#FBF6EA" transform="rotate(12 44 20)" /><circle cx="38" cy="14" r="2.6" fill="#B5322B" stroke="none" /><circle cx="50" cy="26" r="2.6" fill="#B5322B" stroke="none" /><circle cx="44" cy="20" r="2.6" fill="#B5322B" stroke="none" />
         </svg>
       );
     case "followback":

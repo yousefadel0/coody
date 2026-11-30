@@ -177,6 +177,7 @@ export default function WhatsAppTool({ tool }: ToolProps) {
             })),
             footnote: s.ghosts.length ? A.storyFoot : undefined,
             mascot: "shocked",
+            host: "laughing",
           })}
         />
 

@@ -2,6 +2,7 @@
 // Everything happens on the phone. Cards default to counts and fun titles; tools add names
 // only when the person flips "اعرض الأسامي".
 import { mascotSrc, type Pose } from "../components/Mascot";
+import { characters, type HostPose } from "../characters";
 import { ar } from "../strings/ar";
 
 export interface StoryLine {
@@ -15,6 +16,8 @@ export interface StorySpec {
   lines: StoryLine[];
   footnote?: string;
   mascot: Pose;
+  /** كودي + the glass on the card (preferred over the glass alone) */
+  host?: HostPose;
 }
 
 const W = 1080,
@@ -86,7 +89,7 @@ function card(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
 
 export async function renderStory(spec: StorySpec): Promise<Blob> {
   await Promise.all([document.fonts.load(`80px Lalezar`, spec.title), document.fonts.load(`800 40px 'Cairo Variable'`, spec.kicker)]).catch(() => {});
-  const [wordmark, mascot] = await Promise.all([loadImg("/brand/wordmark.webp"), loadImg(mascotSrc(spec.mascot))]);
+  const [wordmark, mascot] = await Promise.all([loadImg("/brand/wordmark.webp"), loadImg(spec.host ? characters.host[spec.host].webp2x : mascotSrc(spec.mascot))]);
 
   const cv = document.createElement("canvas");
   cv.width = W;
@@ -211,7 +214,8 @@ export async function renderStory(spec: StorySpec): Promise<Blob> {
   }
 
   // the tea glass
-  ctx.drawImage(mascot, 40, 1400, 340, 340);
+  if (spec.host) ctx.drawImage(mascot, 10, 1300, 450, 450);
+  else ctx.drawImage(mascot, 40, 1400, 340, 340);
 
   // footer band
   const fy = 1740;

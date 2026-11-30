@@ -29,6 +29,18 @@ export interface ToolDef {
 export const TOOLS: ToolDef[] = [
   // newest first: they lead the home grid
   {
+    id: "jamaeya",
+    icon: "jamaeya",
+    titleAr: ar.jamaeya.title,
+    shortAr: ar.jamaeya.short,
+    promiseAr: ar.jamaeya.promise,
+    episode: 10,
+    isNew: true,
+    colabUrl: "",
+    status: "ready",
+    load: () => import("./tools/jamaeya"),
+  },
+  {
     id: "followback",
     icon: "followback",
     titleAr: ar.followback.title,

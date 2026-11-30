@@ -18,6 +18,7 @@ export interface HostLines {
   banter: DL;
   poke: Record<"first" | "playful" | "suspicious" | "redirect" | "annoyed" | "dizzy" | "sulk" | "sulking" | "makeUp" | "stubborn" | "rapid" | "spill" | "longpress", DL>;
   tool: { intro: Record<string, DL>; picked: { few: DL; many: DL }; working: DL; success: Record<string, DL>; error: DL; options: Record<string, never>; leaving: DL };
+  jamaeya: Record<"drawStart" | "land" | "drawDone" | "late" | "full" | "paid", DL>;
   cups: string;
   menu: Record<"open" | "quiet" | "talk" | "soundOn" | "soundOff" | "replayTour", string>;
   onboarding: { hello: string; teaHello: string; steps: { title: string; body: string; icon: string }[]; next: string; start: string; skip: string };
@@ -257,6 +258,39 @@ export const hostLines: HostLines = {
       // the glass reacts to settings; filled from each tool's coach lines
     },
     leaving: [[["tea", "ماشي؟ 🥲", "sulk"]]],
+  },
+
+  /* الجمعية */
+  jamaeya: {
+    drawStart: [
+      [["host", "ربنا يسترها 🤲", "think"], ["tea", "أنا مش قادرة أبص 🫣", "shocked"]],
+      [["tea", "رجّ الزهر كويس! 🎲", "celebrate"], ["host", "بسم الله…", "think"]],
+      [["host", "محدش يزعل من القرعة", "talk"], ["tea", "إلا لو طلع الأخير 😅", "wink"]],
+    ],
+    land: [
+      [["tea", "😱 {name}!", "shocked"]],
+      [["host", "{name}! مبروك 🎉", "celebrate"]],
+      [["tea", "يا بخت {name} 😍", "happy"]],
+      [["host", "{name}… حلو 👌", "wink"]],
+      [["tea", "{name}؟! مش متوقعة 😳", "shocked"]],
+    ],
+    drawDone: [
+      [["host", "خلصت القرعة! 🎲", "celebrate"], ["tea", "ومحدش يقول اتظلمت 🤚", "wink"]],
+      [["tea", "الترتيب طلع حلو 😌", "sip"], ["host", "ثبّته قبل ما حد يعترض 😂", "wink"]],
+    ],
+    late: [
+      [["tea", "فين فلوس {name}؟ 👀", "annoyed"], ["host", "يمكن ناسي، فكّره بالراحة 😅", "bored"]],
+      [["host", "{name} متأخر شوية 👀", "bored"], ["tea", "شوية؟! 😤", "annoyed"]],
+    ],
+    full: [
+      [["host", "الجمعية كاملة! الشاي على حساب القابض ☕", "celebrate"], ["tea", "أنا عايزة سكر زيادة 😋", "happy"]],
+      [["tea", "كله دفع! 🎉", "celebrate"], ["host", "شلة محترمة والله", "sip"]],
+    ],
+    paid: [
+      [["tea", "✅ {name} دفع!", "happy"]],
+      [["host", "عاش يا {name} 💪", "wink"]],
+      [["tea", "{name} راجل محترم 👌", "sip"]],
+    ],
   },
 
   cups: "شربت معانا {cups} كوبايات ☕",

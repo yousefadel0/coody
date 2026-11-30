@@ -9,7 +9,7 @@ import { ar } from "./src/strings/ar";
 const SITE = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "coody-sepia.vercel.app"}`;
 
 // Tools that get their own link-preview page at /t/<id>. New episode: add its id here too.
-const SHARE_TOOLS = ["followback", "whatsapp", "split", "pdf", "photos", "merge"] as const;
+const SHARE_TOOLS = ["jamaeya", "followback", "whatsapp", "split", "pdf", "photos", "merge"] as const;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -51,7 +51,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["icons/icon-192.png", "icons/apple-touch-icon.png", "mascot/*.webp", "brand/*.webp"],
+      includeAssets: ["icons/icon-192.png", "icons/apple-touch-icon.png", "mascot/*.webp", "brand/*.webp", "characters/host/mischievous.webp"],
       manifest: {
         name: "كودي | البرمجة على قد العقل",
         short_name: "كودي",
@@ -75,9 +75,11 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,webp,png,woff2,svg}"],
         // Big and rarely needed, so cached the first time they're used instead of on install:
         // heic2any (iPhone photo converter) and engine-*.js (main-thread fallbacks for when Web Workers fail).
-        globIgnores: ["**/heic2any-*.js", "**/engine-*.js", "**/og/**", "**/icons/*-512.png"],
+        globIgnores: ["**/heic2any-*.js", "**/engine-*.js", "**/og/**", "**/icons/*-512.png", "**/characters/**"],
         runtimeCaching: [
           { urlPattern: /\/assets\/(heic2any|engine)-.*\.js$/, handler: "CacheFirst", options: { cacheName: "coody-heavy" } },
+          // كودي's poses: cached the first time each one shows up (only the idle pose loads up front)
+          { urlPattern: /\/characters\/.*\.(webp|png)$/, handler: "CacheFirst", options: { cacheName: "coody-characters", expiration: { maxEntries: 80 } } },
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },

@@ -407,8 +407,15 @@
   }
 }
 .duo-corner.on-tool {
-  --duo: 112px;
-  bottom: calc(112px + env(safe-area-inset-bottom)); /* above the sticky Go button */
+  --duo: 104px;
+}
+/* only lift above the sticky Go button on pages that have one */
+body:has(.dock) .duo-corner.on-tool {
+  bottom: calc(112px + env(safe-area-inset-bottom));
+}
+/* while peeking it hugs the edge, so it never sits on top of a button */
+.duo-corner.on-tool.is-peek .duo-corner-fig {
+  transform: translateX(-62%) rotate(8deg);
 }
 .duo-corner-fig {
   position: relative;

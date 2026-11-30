@@ -218,6 +218,7 @@ export default function FollowBackTool({ tool }: ToolProps) {
             ],
             footnote: F.storyFoot,
             mascot: "shocked",
+            host: "shocked",
           })}
         />
 

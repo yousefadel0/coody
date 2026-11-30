@@ -375,6 +375,7 @@ export default function SplitTool({ tool }: ToolProps) {
                       ],
                   footnote: "⚖️ بالمليم، من غير خناق",
                   mascot: "celebrate",
+            host: "amazed",
                 };
               }}
             />

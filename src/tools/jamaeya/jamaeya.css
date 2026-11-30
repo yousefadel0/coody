@@ -1,0 +1,514 @@
+.jm-tool .lead {
+  margin-bottom: 6px;
+}
+.jm-tool .privacy-note {
+  margin-bottom: 14px;
+}
+.jm-list {
+  display: grid;
+  gap: 10px;
+}
+.jm-row {
+  display: flex;
+  gap: 8px;
+}
+.jm-open {
+  flex: 1;
+  display: grid;
+  text-align: start;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 3px 0 var(--olive);
+}
+.jm-open small {
+  color: var(--muted);
+}
+.jm-del,
+.jm-x {
+  flex: none;
+  width: var(--tap);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-size: 20px;
+  font-weight: 900;
+}
+.jm-setup {
+  display: grid;
+  gap: 14px;
+}
+.jm-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+}
+.jm-field input,
+.jm-field select {
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.jm-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.jm-members {
+  margin-top: 4px;
+}
+.jm-member {
+  padding: 0;
+  overflow: hidden;
+}
+.jm-share {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-weight: 800;
+}
+.jm-share em {
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--paper);
+  font-style: normal;
+  font-size: 12px;
+}
+.jm-member.is-two {
+  background: var(--sun);
+}
+.jm-member .jm-x {
+  width: 34px;
+  min-height: 40px;
+  border: 0;
+  border-inline-start: 2px solid var(--ink);
+  border-radius: 0;
+  font-size: 16px;
+}
+.jm-summary {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--navy);
+  color: var(--paper);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* order */
+.jm-draw-btn {
+  margin: 6px 0 16px;
+  font-size: 32px;
+}
+.jm-dice {
+  display: inline-block;
+  animation: dice-wiggle 1.6s ease-in-out infinite;
+}
+@keyframes dice-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(-25deg) scale(1.15);
+  }
+  90% {
+    transform: rotate(20deg) scale(1.15);
+  }
+}
+.jm-slots,
+.jm-landed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.jm-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 0 var(--olive);
+  animation: line-in 0.3s calc(var(--i) * 0.03s) var(--ease-out) both;
+}
+.jm-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--red);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  font-size: 18px;
+}
+.jm-who {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.jm-who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jm-who small {
+  color: var(--muted);
+}
+.jm-arrows {
+  display: flex;
+  gap: 4px;
+}
+.jm-arrows button {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+}
+.jm-arrows button[disabled] {
+  opacity: 0.3;
+}
+.jm-lock {
+  margin-top: 18px;
+}
+
+/* the draw show */
+.jm-show {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px 16px calc(120px + env(safe-area-inset-bottom));
+  background: rgba(20, 27, 45, 0.92);
+  animation: drop-in 0.3s var(--ease-out) both;
+}
+.jm-show-rays {
+  position: fixed;
+  left: 50%;
+  top: 35%;
+  width: 1400px;
+  height: 1400px;
+  margin: -700px 0 0 -700px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(242, 182, 50, 0.22) 0 7.5deg, transparent 7.5deg 15deg);
+  animation: spin 18s linear infinite;
+  pointer-events: none;
+}
+.jm-show-box {
+  position: relative;
+  width: min(100%, 420px);
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+.jm-big-dice {
+  font-size: 96px;
+  line-height: 1;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35));
+}
+.jm-big-dice.is-rolling {
+  animation: dice-roll 0.45s ease-in-out infinite;
+}
+@keyframes dice-roll {
+  0% {
+    transform: rotate(0) translateY(0);
+  }
+  25% {
+    transform: rotate(-30deg) translateY(-14px) scale(1.1);
+  }
+  50% {
+    transform: rotate(25deg) translateY(0) scale(0.95, 1.05);
+  }
+  75% {
+    transform: rotate(-12deg) translateY(-8px);
+  }
+}
+.jm-reel {
+  width: 100%;
+  min-height: 84px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: var(--r-xl);
+  box-shadow: 0 6px 0 var(--sun), 0 6px 0 4px var(--ink);
+}
+.jm-reel span {
+  font-family: var(--font-display);
+  font-size: 42px;
+  color: var(--red);
+  animation: reel 0.12s linear both;
+}
+@keyframes reel {
+  from {
+    transform: translateY(-60%);
+    opacity: 0.2;
+  }
+}
+.jm-landed {
+  width: 100%;
+}
+.jm-landed li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  font-weight: 900;
+  animation: land 0.45s var(--ease-pop) both;
+}
+.jm-landed li small {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-weight: 700;
+}
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+}
+.jm-fast {
+  width: auto;
+  min-height: 44px;
+  font-size: var(--fs-md);
+}
+
+/* board */
+.jm-board {
+  display: grid;
+  gap: 16px;
+}
+.jm-head {
+  background: var(--sun);
+}
+.jm-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jm-month-nav h3 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+}
+.jm-month-nav .icon-btn {
+  font-size: 26px;
+  font-weight: 900;
+}
+.jm-month-nav .icon-btn[disabled] {
+  opacity: 0.3;
+}
+.jm-receiver {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  font-weight: 800;
+  text-align: center;
+}
+.jm-pay {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.jm-pay li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: #fff;
+  transition: background 0.3s;
+}
+.jm-pay li.is-paid {
+  background: #e7f5ec;
+}
+.jm-pay li.is-late {
+  border-color: var(--red);
+  background: #fff0ee;
+}
+.jm-pay-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jm-pay-name em {
+  margin-inline-start: 4px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--red);
+}
+.jm-late {
+  margin-inline-start: 6px;
+  font-size: 12px;
+  color: var(--red);
+}
+.jm-pay-due {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.jm-stamp {
+  flex: none;
+  min-width: 78px;
+  min-height: 40px;
+  border: 2.5px dashed var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 900;
+}
+.jm-stamp.on {
+  border-style: solid;
+  border-color: var(--ok);
+  color: var(--ok);
+  background: #fff;
+  transform: rotate(-6deg);
+  animation: stamp-in 0.35s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.jm-debate {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.jm-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px 0 0;
+  border-inline-start: 4px solid var(--ink);
+  display: grid;
+  gap: 10px;
+}
+.jm-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 0 var(--olive);
+  cursor: pointer;
+  animation: line-in 0.3s calc(var(--i) * 0.04s) var(--ease-out) both;
+}
+.jm-timeline li.is-now {
+  background: var(--sun);
+  transform: scale(1.02);
+}
+.jm-timeline li.is-done {
+  opacity: 0.8;
+}
+.jm-dot {
+  position: absolute;
+  inset-inline-start: -32px;
+  top: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+}
+.is-now .jm-dot {
+  background: var(--red);
+  animation: gfx-pulse 0.6s ease-in-out infinite alternate;
+}
+.is-done .jm-dot {
+  background: var(--ok);
+}
+.jm-t-month {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.jm-t-who {
+  grid-column: 1;
+  font-size: 18px;
+}
+.jm-t-pot {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--red);
+}
+.jm-t-tag {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+.jm-t-tag.early {
+  background: #e7f5ec;
+}
+.jm-t-tag.late {
+  background: #fff3d6;
+}
+.jm-share-card {
+  display: grid;
+  gap: 10px;
+}
+.jm-move {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.jm-move .btn {
+  font-size: var(--fs-sm);
+  min-height: 52px;
+}
+.jm-amount-edit {
+  display: grid;
+  gap: 8px;
+}
+.jm-amount-edit input {
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  font-size: 16px;
+}
+.jm-field input,
+.jm-field select {
+  width: 100%;
+  min-width: 0;
+}

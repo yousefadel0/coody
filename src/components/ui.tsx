@@ -164,7 +164,7 @@ export function ResultHero({ title, stats, celebrate = true, toolId, vars }: { t
 }
 
 /* ---------------- story card: preview, "show names" switch, share ---------------- */
-export function StoryShare({ toolId, build, fileName }: { toolId: string; build: (showNames: boolean) => StorySpec; fileName: string }) {
+export function StoryShare({ toolId, build, fileName, switchLabel = ar.story.showNames, switchSub = ar.story.showNamesSub, deps = [] }: { toolId: string; build: (showNames: boolean) => StorySpec; fileName: string; switchLabel?: string; switchSub?: string; deps?: unknown[] }) {
   const [names, setNames] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -182,7 +182,7 @@ export function StoryShare({ toolId, build, fileName }: { toolId: string; build:
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [names]);
+  }, [names, ...deps]);
   return (
     <div class="card story-card">
       <div class="story-row">
@@ -190,7 +190,7 @@ export function StoryShare({ toolId, build, fileName }: { toolId: string; build:
         <div class="story-side">
           <h3 class="card-title">{ar.story.title}</h3>
           <p class="card-sub">{ar.story.sub}</p>
-          <Switch label={ar.story.showNames} sub={ar.story.showNamesSub} checked={names} onChange={setNames} />
+          <Switch label={switchLabel} sub={switchSub} checked={names} onChange={setNames} />
         </div>
       </div>
       <button
