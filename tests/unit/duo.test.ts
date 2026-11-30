@@ -67,3 +67,31 @@ describe("the duo", () => {
     expect(recommend(ctx({ runs: { followback: 2 }, lastTool: "followback" }))?.id).toBe("pdf");
   });
 });
+
+describe("the voice (tone rules from host-lines.ar.ts)", () => {
+  const all = (o: unknown): string[][] => {
+    if (Array.isArray(o) && Array.isArray(o[0]) && typeof o[0][0] === "string") return [o.map((l: unknown[]) => String(l[1]))];
+    if (Array.isArray(o)) return o.flatMap(all);
+    if (o && typeof o === "object") return Object.values(o).flatMap(all);
+    return [];
+  };
+  const dialogues = all({ greet: hostLines.greet, arrival: hostLines.arrival, banter: hostLines.banter, poke: hostLines.poke, tool: hostLines.tool, jamaeya: hostLines.jamaeya, soon: hostLines.soon });
+
+  it("never talks down to the person using it", () => {
+    const rude = ["فاضي", "جاسوس", "مش وراك", "غبي", "رخم", "بايخ", "مضحوك", "حمار", "اسكت"];
+    for (const d of dialogues) for (const t of d) for (const w of rude) expect(t, `"${t}" contains "${w}"`).not.toContain(w);
+  });
+
+  it("short and snappy: max 4 lines per dialogue, max 90 characters per line", () => {
+    for (const d of dialogues) {
+      expect(d.length).toBeLessThanOrEqual(4);
+      for (const t of d) expect(t.length, t).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it("at least 5 variants for every everyday moment", () => {
+    const g = hostLines.greet;
+    for (const list of [g.morning, g.day, g.evening, g.night, g.back, g.leftEmpty, g.newest, hostLines.arrival, hostLines.poke.first, hostLines.poke.playful, hostLines.poke.suspicious, hostLines.tool.picked.few, hostLines.tool.picked.many, hostLines.tool.working, hostLines.tool.error, hostLines.soon, hostLines.jamaeya.paid, hostLines.jamaeya.land])
+      expect(list.length).toBeGreaterThanOrEqual(5);
+  });
+});
