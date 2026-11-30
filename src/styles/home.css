@@ -75,8 +75,26 @@
   margin: 0;
   width: min(88%, 380px);
 }
-.hero-brand .ribbon {
+.hero-brand .ribbon,
+.hero-brand .slogan-sub {
   order: 3;
+}
+/* the second line under the ribbon: small, warm, like a handwritten note on the poster */
+.slogan-sub {
+  margin: 14px 0 0;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.5;
+  box-shadow: 0 3px 0 var(--ink);
+  animation: pop-up 0.5s 1.05s var(--ease-pop) both;
+}
+.home:not(.is-ready) .slogan-sub {
+  animation-play-state: paused;
 }
 .hero-mascot {
   order: 2;
@@ -619,11 +637,16 @@
     order: 0;
     width: min(100%, 520px);
   }
-  .hero-brand .ribbon {
+  .hero-brand .ribbon,
+  .hero-brand .slogan-sub {
     order: 0;
   }
   .hero-brand .ribbon {
     font-size: 30px;
+  }
+  .slogan-sub {
+    margin-top: -2px;
+    font-size: 22px;
   }
   .hero-pitch {
     display: block;

@@ -138,6 +138,7 @@ function Hero({ ready }: { ready: boolean }) {
           <div class="ribbon">
             <span>{ar.brand.slogan}</span>
           </div>
+          <p class="slogan-sub">{ar.brand.sloganSub}</p>
           <p class="hero-pitch">{ar.home.helloSub}</p>
           <a class="btn btn--sun hero-cta" href="#tools" onClick={scrollToTools}>
             {ar.home.cta} 👇

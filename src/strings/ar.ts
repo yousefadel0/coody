@@ -4,7 +4,8 @@
 export const ar = {
   brand: {
     name: "كودي",
-    slogan: "البرمجة على قد العقل",
+    slogan: "مش سحر… ده كودي ✨",
+    sloganSub: "شغل ساعة في شفطة شاي ☕",
     handle: "@c0ody",
     catchphrase: "وخلص قبل ما الشاي يبرد",
   },
@@ -60,7 +61,7 @@ export const ar = {
   intro: {
     skip: "تخطّي",
     tapHint: "دوس في أي حتة",
-    ribbon: "البرمجة على قد العقل",
+    ribbon: "مش سحر… ده كودي ✨",
     leader: "عرض أول",
   },
 

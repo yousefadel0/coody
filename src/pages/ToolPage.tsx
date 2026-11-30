@@ -43,7 +43,7 @@ export function ToolPage({ id }: { id: string }) {
       clearTimeout(hello);
       removeEventListener("coody:activity", markUsed);
       if (!used && Date.now() - since > 20_000) sessionStorage.setItem("coody.leftEmpty", "1");
-      document.title = "كودي | البرمجة على قد العقل";
+      document.title = "كودي | مش سحر… ده كودي ✨";
     };
   }, [id]);
 
