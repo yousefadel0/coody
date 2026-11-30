@@ -126,7 +126,7 @@ export function PlusSheet() {
             </div>
             <div class="plus-step">
               <span class="plus-n">3</span>
-              <span>{P.step3}</span>
+              <span>{t(P.step3, { hours: PLUS.replyHours })}</span>
             </div>
             <p class="plus-note">💡 {P.sameBrowser}</p>
           </div>

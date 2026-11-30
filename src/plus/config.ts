@@ -12,5 +12,6 @@ export const PLUS = {
   /** size limits for guests (Plus has none) */
   sizes: { pdfPages: 20, photos: 300, mergeFiles: 5, jamaeyas: 1 },
   /** remind before the subscription ends */
+  replyHours: 4, // the longest a subscriber waits for the activation link
   remindDays: 3,
 };
