@@ -1,4 +1,5 @@
 // Episode 5: رتّب صورك
+import { duo } from "../../duo/store";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ToolProps } from "../../tools";
 import { ar, t } from "../../strings/ar";
@@ -44,7 +45,7 @@ export default function PhotosTool({ tool }: ToolProps) {
     setFiles((list) => {
       const next = [...list, ...ok];
       if (ok.some(isZip)) coach.say(c.zip, "idea");
-      else coach.say(t(next.length > 100 ? c.lots : c.added, { n: next.length }), "success", 2400);
+      else duo.picked(next.length);
       return next;
     });
   }

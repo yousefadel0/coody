@@ -1,4 +1,5 @@
 // Episode 6: صور الورق ← PDF
+import { duo } from "../../duo/store";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ToolProps } from "../../tools";
 import { ar, t } from "../../strings/ar";
@@ -58,7 +59,7 @@ export default function PdfTool({ tool }: ToolProps) {
     const fresh: Item[] = imgs.map((file) => ({ id: nextId++, file, rot: 0, status: "loading" }));
     setItems((list) => {
       const n = list.length + fresh.length;
-      coach.say(t(n > 40 ? c.lots : c.added, { n }), "success", 2400);
+      duo.picked(n);
       return [...list, ...fresh];
     });
     setPhase("pick");

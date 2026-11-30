@@ -83,7 +83,7 @@ export default function WhatsAppTool({ tool }: ToolProps) {
     const maxHour = Math.max(1, ...s.hours);
     return (
       <div class="result wa-result">
-        <ResultHero title={A.done} stats={[t(A.statMsgs, { n: s.total.toLocaleString("en-US") }), t(A.statMembers, { n: s.members }), t(A.statDays, { n: days })]} />
+        <ResultHero toolId="whatsapp" title={A.done} stats={[t(A.statMsgs, { n: s.total.toLocaleString("en-US") }), t(A.statMembers, { n: s.members }), t(A.statDays, { n: days })]} />
         <p class="honesty">ℹ️ {A.honesty}</p>
 
         <div class="card">

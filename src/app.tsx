@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useRoute } from "./lib/router";
 import { useToast } from "./lib/toast";
 import { prefersReducedMotion } from "./lib/env";
@@ -6,6 +6,17 @@ import { InAppBanner } from "./components/InAppBanner";
 import { Intro } from "./components/Intro";
 import { Home } from "./pages/Home";
 import { ToolPage } from "./pages/ToolPage";
+import { DuoCorner } from "./duo/Duo";
+import { duo } from "./duo/store";
+import { Onboarding, TOUR_KEY } from "./duo/Onboarding";
+
+const seenTour = () => {
+  try {
+    return !!localStorage.getItem(TOUR_KEY);
+  } catch {
+    return true;
+  }
+};
 
 const INTRO_KEY = "coody.intro.v1";
 
@@ -23,7 +34,19 @@ function shouldPlayIntro() {
 export function App() {
   const path = useRoute();
   const [intro, setIntro] = useState(shouldPlayIntro);
+  const [tour, setTour] = useState(false);
   const msg = useToast();
+
+  useEffect(() => {
+    duo.start();
+    const replay = () => setTour(true);
+    addEventListener("coody:tour", replay);
+    return () => removeEventListener("coody:tour", replay);
+  }, []);
+  // first visit to the home page: after the opening titles, كودي walks in and gives the tour
+  useEffect(() => {
+    if (!intro && path === "/" && !seenTour()) setTour(true);
+  }, [intro]);
 
   const tool = path.match(/^\/t\/([\w-]+)\/?$/);
   const isHome = !tool;
@@ -57,6 +80,8 @@ export function App() {
           }}
         />
       )}
+      {!intro && <DuoCorner />}
+      {tour && <Onboarding onDone={() => setTour(false)} />}
       {msg && (
         <div class="toast" role="status" key={msg}>
           {msg}

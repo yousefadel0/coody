@@ -5,11 +5,11 @@ import { linkClick } from "../lib/router";
 import { toast } from "../lib/toast";
 import { track } from "../lib/analytics";
 import { detectInApp, detectOS, isStandalone } from "../lib/env";
-import { countVisit, greeting, readMemory, totalRuns } from "../lib/memory";
+import { countVisit, readMemory, totalRuns } from "../lib/memory";
 import { useReveal } from "../lib/reveal";
-import { Mascot, preloadMascot } from "../components/Mascot";
-import { Bubble } from "../mascot/Bubble";
-import { useMascot } from "../mascot/useMascot";
+import { DuoStage } from "../duo/Duo";
+import { duo } from "../duo/store";
+import { hostLines } from "../strings/host-lines.ar";
 import { Skyline } from "../components/Skyline";
 import { ToolIcon } from "../components/ToolIcon";
 import { PyComment } from "../components/ui";
@@ -26,7 +26,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
 
   return (
     <div class={`home ${ready ? "is-ready" : ""}`} ref={root}>
-      <Hero ready={ready} hello={lastTool ? t(ar.mascot.resume, { tool: lastTool.titleAr }) : greeting(mem.before)} />
+      <Hero ready={ready} />
       <Marquee />
       <main class="home-main" id="tools">
         <p class="home-hello reveal">
@@ -40,6 +40,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
               ☕
             </span>
             <span>
+              {t(hostLines.cups, { cups: runs })} ·{" "}
               {t(ar.home.stats, {
                 runs,
                 unit: runs === 1 ? ar.home.statsOne : ar.home.statsMany,
@@ -98,17 +99,19 @@ const scrollToTools = (e: Event) => {
 };
 
 /* ---------------- hero: sunburst poster ---------------- */
-function Hero({ ready, hello }: { ready: boolean; hello: string }) {
-  // the glass's personality lives in src/mascot/brain.ts; this just shows it
-  const m = useMascot({ where: "home", idleMs: ready ? 14000 : undefined });
-
-  useEffect(() => {
-    preloadMascot("shocked", "idea", "thinking", "celebrate", "dizzy");
-  }, []);
+function Hero({ ready }: { ready: boolean }) {
+  // كودي + الكوباية greet you (time of day, coming back, or "you left without trying?"),
+  // then point at the newest tool. Everything they say lives in strings/host-lines.ar.ts
   useEffect(() => {
     if (!ready) return;
-    const g = setTimeout(() => m.say(hello, "idle", 6000), 900);
-    return () => clearTimeout(g);
+    const left = sessionStorage.getItem("coody.leftEmpty") === "1";
+    sessionStorage.removeItem("coody.leftEmpty");
+    const g = setTimeout(() => duo.greet(left), 700);
+    const n = setTimeout(() => {
+      duo.newest();
+      document.querySelector(".tile")?.classList.add("is-pointed");
+    }, 9000);
+    return () => [g, n].forEach(clearTimeout);
   }, [ready]);
 
   return (
@@ -129,8 +132,7 @@ function Hero({ ready, hello }: { ready: boolean; hello: string }) {
           </a>
         </div>
         <div class="hero-mascot">
-          {m.reply && <Bubble key={m.replyKey} class="hero-bubble" text={m.reply.text} replies={m.reply.replies} onReply={m.onReply} />}
-          <Mascot mood={m.mood} onClick={m.onPoke} gestures={m.gestures} label="كوباية كودي، دوس عليها" />
+          <DuoStage where="home" class="hero-duo" size="var(--hero-duo)" eager />
         </div>
       </div>
       <a class="scroll-cue" href="#tools" onClick={scrollToTools} aria-label={ar.home.scrollCue}>

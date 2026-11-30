@@ -3,8 +3,9 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ar, t } from "../strings/ar";
 import { Mascot, type Mood } from "./Mascot";
-import { Bubble } from "../mascot/Bubble";
-import { useMascot } from "../mascot/useMascot";
+import { DuoStage } from "../duo/Duo";
+import { duo } from "../duo/store";
+import type { DuoMood } from "../strings/host-lines.ar";
 import { canShareFile, copyText, downloadFile, shareFile } from "../lib/share";
 import { toast } from "../lib/toast";
 import { detectInApp, detectOS } from "../lib/env";
@@ -98,9 +99,14 @@ export interface TermLine {
   html: ComponentChildren;
 }
 export function WorkingStage({ title, lines, frac, file }: { title: string; lines: TermLine[]; frac: number; file: string }) {
+  // he thinks hard, the glass sweats, and funny lines rotate while the real work runs
+  useEffect(() => {
+    duo.working(true);
+    return () => duo.working(false);
+  }, []);
   return (
     <div class="stage" role="status" aria-live="polite">
-      <Mascot mood="working" size={170} />
+      <DuoStage where="tool" mood="work" size="190px" />
       <p class="stage-count">{title}</p>
       <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)}>
         <i style={{ width: `${Math.round(frac * 100)}%` }} />
@@ -129,15 +135,21 @@ export function WorkingStage({ title, lines, frac, file }: { title: string; line
 }
 
 /* ---------------- result header: celebrating glass + catchphrase ---------------- */
-export function ResultHero({ title, stats, celebrate = true }: { title: string; stats: string[]; celebrate?: boolean }) {
+export function ResultHero({ title, stats, celebrate = true, toolId, vars }: { title: string; stats: string[]; celebrate?: boolean; toolId?: string; vars?: Record<string, string | number> }) {
+  // amazed first, then he sits back and sips: "وخلص قبل ما الشاي يبرد"
+  const [sipping, setSipping] = useState(false);
   useEffect(() => {
-    if (!celebrate) return;
-    confetti();
-    vibrate([20, 60, 30]);
+    if (toolId) duo.success(toolId, vars);
+    const t = setTimeout(() => setSipping(true), 1600);
+    if (celebrate) {
+      confetti();
+      vibrate([20, 60, 30]);
+    }
+    return () => clearTimeout(t);
   }, []);
   return (
     <div class="result-hero">
-      <Mascot mood="success" size={180} />
+      <DuoStage where="tool" mood={sipping ? "sip" : "celebrate"} size="200px" />
       <h2 class="result-title display">{title}</h2>
       <div class="result-stats">
         {stats.map((s) => (
@@ -257,7 +269,7 @@ export function ResultCard({ file, title, stats, toolId, children, onAgain }: { 
 
   return (
     <div class="result">
-      <ResultHero title={title} stats={stats} celebrate={false} />
+      <ResultHero title={title} stats={stats} celebrate={false} toolId={toolId} vars={{ n: stats[0]?.match(/\d[\d,]*/)?.[0] ?? "" }} />
       {children}
       {shareable && !shareFailed && (
         <button
@@ -305,28 +317,15 @@ export interface CoachLine {
   text: string;
   mood: Mood;
 }
+const COACH_MOOD: Record<Mood, DuoMood> = { idle: "talk", thinking: "think", working: "work", success: "happy", shocked: "shocked", idea: "wink", error: "error", sulk: "sulk" };
+/** Tool coaching lines now come from the glass in كودي's hand (the duo), not a separate mascot. */
 export function useCoach(restMood: Mood = "idle") {
-  const [line, setLine] = useState<CoachLine | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const n = useRef(0);
-  const say = (text: string, mood: Mood = "idea", ms = 2600) => {
-    clearTimeout(timer.current);
-    setLine({ id: ++n.current, text, mood });
-    timer.current = setTimeout(() => setLine(null), ms);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return { line, mood: line?.mood ?? restMood, say };
+  const say = (text: string, mood: Mood = "idea", _ms = 2600) => duo.say("tea", text, COACH_MOOD[mood]);
+  return { line: null as CoachLine | null, mood: restMood, say };
 }
-export function Coach({ line, mood, size }: { line: CoachLine | null; mood: Mood; size?: number }) {
-  // tapping the glass inside a tool talks to the same brain as on the home page
-  const m = useMascot({ where: "tool" });
-  const text = m.reply ?? (line ? { text: line.text, replies: undefined } : null);
-  return (
-    <div class="coach">
-      {text && <Bubble key={m.reply ? `m${m.replyKey}` : `c${line?.id}`} class="coach-bubble" text={text.text} replies={text.replies} onReply={m.onReply} />}
-      <Mascot mood={m.reply ? m.mood : mood} size={size} onClick={m.onPoke} gestures={m.gestures} label="كوباية كودي" />
-    </div>
-  );
+/** Kept for API compatibility: the duo in the corner does the talking now. */
+export function Coach(_: { line: CoachLine | null; mood: Mood; size?: number }) {
+  return null;
 }
 
 /* ---------------- desktop: drop files anywhere on the page, or paste them ---------------- */
@@ -400,18 +399,21 @@ export function DropOverlay({ text }: { text: string }) {
 }
 
 /** Empty state: promise line, mascot with a speech bubble, and the one giant button. */
-export function EmptyPicker({ promise, bubble, nudge, dragging, dropText, label, hint, icon, onPick }: { promise?: string; bubble: string; nudge: string; dragging: boolean; dropText: string; label: string; hint: string; icon?: ComponentChildren; onPick: () => void }) {
-  const idle = useNudge(true);
-  const text = dragging ? dropText : idle ? nudge : bubble;
+export function EmptyPicker({ promise, nudge, dragging, dropText, label, hint, icon, onPick }: { promise?: string; bubble?: string; nudge: string; dragging: boolean; dropText: string; label: string; hint: string; icon?: ComponentChildren; onPick: () => void }) {
+  // the duo introduces the tool (ToolPage plays the intro); after a while the glass nudges
+  const idle = useNudge(true, 12000);
+  useEffect(() => {
+    if (idle) duo.say("tea", nudge, "bored");
+  }, [idle]);
+  useEffect(() => {
+    if (dragging) duo.say("host", dropText, "shocked");
+  }, [dragging]);
   return (
     <>
       {promise && <p class="lead">{promise}</p>}
       <div class="picker">
-        <div class="picker-mascot">
-          <Mascot mood={dragging ? "shocked" : idle ? "idea" : "idle"} size={150} />
-          <div class="bubble bubble-pop" key={text}>
-            {text}
-          </div>
+        <div class="picker-duo">
+          <DuoStage where="tool" mood={dragging ? "shocked" : "point"} size="190px" />
         </div>
         <button type="button" class="btn btn--giant btn--shine" onClick={onPick}>
           {icon}
@@ -502,9 +504,10 @@ ${url}`)) toast(ar.tool.linkCopied);
 
 /* ---------------- friendly error ---------------- */
 export function Oops({ message, onRetry }: { message: string; onRetry: () => void }) {
+  useEffect(() => duo.error(), []);
   return (
     <div class="oops" role="alert">
-      <Mascot mood="error" size={170} />
+      <DuoStage where="tool" mood="error" size="190px" />
       <h2 class="display">{ar.tool.errorTitle}</h2>
       <p class="lead">{message}</p>
       <button class="btn" onClick={onRetry}>

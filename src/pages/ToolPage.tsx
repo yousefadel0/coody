@@ -4,10 +4,13 @@ import { ar, t } from "../strings/ar";
 import { TOOLS, findTool, toolRoute, type ToolDef, type ToolProps } from "../tools";
 import { linkClick, navigate } from "../lib/router";
 import { track } from "../lib/analytics";
+import { duo } from "../duo/store";
 import { Mascot } from "../components/Mascot";
 import { ToolIcon } from "../components/ToolIcon";
 
 const IG_URL = "https://www.instagram.com/c0ody/";
+
+let firstPage = true;
 
 /** /t/<id>: looks the tool up in the registry and lazy-loads its code. */
 export function ToolPage({ id }: { id: string }) {
@@ -19,6 +22,15 @@ export function ToolPage({ id }: { id: string }) {
     if (!tool) return;
     document.title = `${tool.titleAr} | كودي`;
     track("tool_open", { tool: tool.id });
+    // the duo welcomes you: "جيت عشان «الجروب»؟" when you land here from a DM link, else the tool intro
+    const fromOutside = firstPage && !document.referrer.startsWith(location.origin);
+    firstPage = false;
+    const hello = setTimeout(() => (fromOutside ? duo.arrival(tool.titleAr) : duo.toolIntro(tool.id)), 700);
+    // left without trying anything after 20 s? they tease you on the home page
+    const since = Date.now();
+    let used = false;
+    const markUsed = () => (used = true);
+    addEventListener("coody:activity", markUsed);
     if (tool.status !== "ready" || !tool.load) return;
     let alive = true;
     tool
@@ -27,6 +39,9 @@ export function ToolPage({ id }: { id: string }) {
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
+      clearTimeout(hello);
+      removeEventListener("coody:activity", markUsed);
+      if (!used && Date.now() - since > 20_000) sessionStorage.setItem("coody.leftEmpty", "1");
       document.title = "كودي | البرمجة على قد العقل";
     };
   }, [id]);

@@ -107,7 +107,7 @@ export default function FollowBackTool({ tool }: ToolProps) {
     ];
     return (
       <div class="result fb-result">
-        <ResultHero title={F.done} stats={[t(F.statFollowers, { n: data.followers.length.toLocaleString("en-US") }), t(F.statFollowing, { n: data.following.length.toLocaleString("en-US") })]} />
+        <ResultHero toolId="followback" vars={{ n: cmp.notBack.length }} title={F.done} stats={[t(F.statFollowers, { n: data.followers.length.toLocaleString("en-US") }), t(F.statFollowing, { n: data.following.length.toLocaleString("en-US") })]} />
         <p class="honesty">😄 {F.tone}</p>
 
         <div class="fb-tabs" role="tablist">

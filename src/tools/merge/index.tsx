@@ -1,4 +1,5 @@
 // Episode 4: دمج ملفات إكسيل
+import { duo } from "../../duo/store";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ToolProps } from "../../tools";
 import { ar, t } from "../../strings/ar";
@@ -46,7 +47,7 @@ export default function MergeTool({ tool }: ToolProps) {
     setResult(null);
     setFiles((list) => {
       const next = [...list, ...ok.map((file) => ({ id: nextId++, file }))];
-      coach.say(t(c.added, { n: next.length }), "success", 2200);
+      duo.picked(next.length);
       return next;
     });
   }
