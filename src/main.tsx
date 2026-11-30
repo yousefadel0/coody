@@ -20,3 +20,14 @@ import { initAnalytics } from "./lib/analytics";
 upgradeLegacyHash();
 initAnalytics();
 render(<App />, document.getElementById("app")!);
+
+// A new version was released: the browser installs it in the background and hands over control.
+// If that happens right after opening (before you've done anything), reload once so you see the
+// new Coody now instead of on your next visit. Never on /admin, never twice in one session.
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (performance.now() > 30_000 || location.pathname.startsWith("/admin") || sessionStorage.getItem("coody.swReload")) return;
+    sessionStorage.setItem("coody.swReload", "1");
+    location.reload();
+  });
+}
