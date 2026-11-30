@@ -106,7 +106,7 @@ export function PlusSheet() {
             <h3>{P.stepsTitle}</h3>
             <div class="plus-step">
               <span class="plus-n">1</span>
-              <span>{t(P.step1, { price: PLUS.priceEGP })}</span>
+              <span>{t(P.step1, { price: PLUS.priceEGP, handle: PLUS.instapayHandle })}</span>
               <a class="btn btn--sun plus-btn" href={PLUS.instapayLink} target="_blank" rel="noopener" onClick={() => track("share_click", { what: "instapay" })}>
                 {P.step1Btn}
               </a>
@@ -129,6 +129,7 @@ export function PlusSheet() {
               <span>{t(P.step3, { hours: PLUS.replyHours })}</span>
             </div>
             <p class="plus-note">💡 {P.sameBrowser}</p>
+            <p class="plus-safety">{t(P.safety, { handle: PLUS.instapayHandle, phone: "0" + PLUS.whatsapp.slice(2) })}</p>
           </div>
         )}
 

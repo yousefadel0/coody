@@ -21,6 +21,7 @@ interface Grant {
   at: number; // when issued
   until: number;
   code: string;
+  ref?: string; // InstaPay transaction number: one transfer = one activation
 }
 interface Member {
   phone: string; // 2010xxxxxxxx
@@ -81,7 +82,7 @@ function validMembers(x: unknown): x is Member[] {
         str(m.name, 80) &&
         str(m.notes, 2000) &&
         Array.isArray(m.grants) &&
-        m.grants.every((g: Grant) => g && str(g.device, 7) && num(g.months) && num(g.amount) && num(g.at) && num(g.until) && str(g.code, 400)),
+        m.grants.every((g: Grant) => g && str(g.device, 7) && num(g.months) && num(g.amount) && num(g.at) && num(g.until) && str(g.code, 400) && (g.ref === undefined || str(g.ref, 40))),
     )
   );
 }
@@ -288,7 +289,7 @@ function Locked({ vault, onOpen, onReset }: { vault: Vault; onOpen: (s: Session,
 /* ============================== the panel ============================== */
 function Panel({ session, members, save, onLock }: { session: Session; vault: Vault; members: Member[]; save: (m: Member[]) => Promise<void>; onLock: () => void }) {
   const [tab, setTab] = useState<"new" | "list" | "stats" | "backup">("new");
-  const [form, setForm] = useState({ phone: "", name: "", device: "", months: 1, amount: PLUS.priceEGP, paid: false });
+  const [form, setForm] = useState({ phone: "", name: "", device: "", months: 1, amount: PLUS.priceEGP, ref: "", paid: false });
   const [made, setMade] = useState<{ message: string; phone: string } | null>(null);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -303,6 +304,11 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
     if (!/^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(device)) return toast("كود الجهاز شكله XXX-XXX");
     if (!form.paid) return toast("علّم «الفلوس وصلت» الأول ✋");
     if (form.months < 1 || form.months > 12) return toast("المدة من شهر لـ 12 شهر");
+    const ref = form.ref.replace(/\s+/g, "").toUpperCase();
+    if (ref.length < 4 || ref.length > 40) return toast("اكتب رقم العملية من إشعار إنستاباي");
+    const used = members.find((m) => m.grants.some((g) => g.ref === ref));
+    if (used) return toast(`⛔ رقم العملية ده اتفعّل بيه قبل كده (${used.name || "0" + used.phone.slice(2)}). نفس التحويل مايتفعّلش مرتين.`);
+    if (form.amount < form.months * PLUS.priceEGP && !confirm(`المبلغ ${form.amount} جنيه أقل من ${form.months * PLUS.priceEGP}. تكمّل برضه؟`)) return;
     const now = Date.now();
     const existing = members.find((m) => m.phone === phone);
     // renewing on the same device continues from the current end date
@@ -310,7 +316,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
     const from = sameDevice ? sameDevice.until : now;
     const until = from + form.months * 30 * DAY;
     const code = await signCode({ d: device, e: until, i: now, p: "plus" }, session.sign);
-    const grant: Grant = { device, months: form.months, amount: form.amount, at: now, until, code };
+    const grant: Grant = { device, months: form.months, amount: form.amount, at: now, until, code, ref };
     const name = form.name.trim().slice(0, 80);
     const next = existing
       ? members.map((m) => (m.phone === phone ? { ...m, name: name || m.name, grants: [...m.grants, grant] } : m))
@@ -319,7 +325,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
     const link = `${SITE}/unlock#${code}`;
     const message = `تم تفعيل كودي بلس ✦ 🎉\nدوس على اللينك ده من نفس المتصفح اللي فاتح منه كودي:\n${link}\n\nلو اللينك مافتحش: افتح كودي ← كارت «كودي بلس ✦» في الرئيسية ← «عندي كود» والصق الكود ده:\n${code}\n\nاشتراكك شغال لحد ${fmt(until)} ☕`;
     setMade({ message, phone });
-    setForm({ phone: "", name: "", device: "", months: 1, amount: PLUS.priceEGP, paid: false });
+    setForm({ phone: "", name: "", device: "", months: 1, amount: PLUS.priceEGP, ref: "", paid: false });
   };
 
   const list = useMemo(() => {
@@ -438,6 +444,10 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
                 المبلغ اللي وصل (جنيه)
                 <input inputMode="numeric" dir="ltr" value={String(form.amount)} onInput={(e) => setForm({ ...form, amount: Math.max(0, Number(e.currentTarget.value) || 0) })} />
               </label>
+              <label>
+                رقم العملية في إنستاباي (من إشعار التحويل)
+                <input dir="ltr" maxLength={40} placeholder="مثلاً 123456789" value={form.ref} onInput={(e) => setForm({ ...form, ref: e.currentTarget.value })} />
+              </label>
               <label class="admin-check">
                 <input type="checkbox" checked={form.paid} onChange={(e) => setForm({ ...form, paid: e.currentTarget.checked })} />
                 اتأكدت إن الفلوس وصلت في إنستاباي (مش من الصورة بس)
@@ -476,6 +486,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
                             <th>الجهاز</th>
                             <th>المبلغ</th>
                             <th>لحد</th>
+                            <th>رقم العملية</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -486,6 +497,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
                               <td dir="ltr">{g.device}</td>
                               <td>{g.amount}</td>
                               <td>{fmt(g.until)}</td>
+                              <td dir="ltr">{g.ref ?? "—"}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -500,7 +512,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
                         <button
                           class="btn btn--ok"
                           onClick={() => {
-                            setForm({ phone: "0" + m.phone.slice(2), name: m.name, device: last.device, months: 1, amount: PLUS.priceEGP, paid: false });
+                            setForm({ phone: "0" + m.phone.slice(2), name: m.name, device: last.device, months: 1, amount: PLUS.priceEGP, ref: "", paid: false });
                             setTab("new");
                           }}
                         >
@@ -509,7 +521,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
                         <button
                           class="btn btn--paper"
                           onClick={() => {
-                            setForm({ phone: "0" + m.phone.slice(2), name: m.name, device: "", months: 1, amount: 0, paid: false });
+                            setForm({ phone: "0" + m.phone.slice(2), name: m.name, device: "", months: 1, amount: 0, ref: "", paid: false });
                             setTab("new");
                           }}
                         >

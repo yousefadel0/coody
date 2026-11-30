@@ -152,6 +152,16 @@
   font-weight: 700;
   color: var(--muted);
 }
+.plus-safety {
+  margin: 0;
+  padding: 8px 10px;
+  border: 2px solid var(--ok);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.7;
+}
 .plus-account {
   padding: 12px;
   border: 2px solid var(--ink);

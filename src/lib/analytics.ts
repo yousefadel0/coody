@@ -33,7 +33,16 @@ export function initAnalytics() {
   document.head.append(s);
 }
 
-export function track(name: EventName, data: Record<string, string | number | boolean> = {}) {
+/** Counts only. Free text (error messages) is cut down so a file name or a number can never ride along. */
+const scrub = (v: string) =>
+  v
+    .replace(/["'«»“”][^"'«»“”]*["'«»“”]/g, "…")
+    .replace(/\S*[./\\@]\S*/g, "…")
+    .replace(/\d{4,}/g, "…")
+    .slice(0, 40);
+
+export function track(name: EventName, raw: Record<string, string | number | boolean> = {}) {
+  const data = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === "string" ? scrub(v) : v]));
   const src = sessionStorage.getItem(SRC_KEY);
   const payload = src ? { ...data, src } : data;
   if (import.meta.env.DEV) console.debug("[track]", name, payload);

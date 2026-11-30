@@ -24,12 +24,13 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("coody.intro.v1", "1")); // skip the intro
 });
 
-test("home lists the 3 new tools first, with the new stamp", async ({ page }) => {
+test("home lists the newest tools first, with the new stamp", async ({ page }) => {
   await page.goto("/");
   const titles = page.locator(".tile .tile-title");
-  await expect(titles.nth(0)).toHaveText("مين مش عاملك فولو باك؟");
-  await expect(titles.nth(1)).toHaveText("أشباح جروب الواتساب");
-  await expect(titles.nth(2)).toHaveText("قسّم حساب الخروجة");
+  await expect(titles.nth(0)).toHaveText("نظّم الجمعية");
+  await expect(titles.nth(1)).toHaveText("مين مش عاملك فولو باك؟");
+  await expect(titles.nth(2)).toHaveText("أشباح جروب الواتساب");
+  await expect(titles.nth(3)).toHaveText("قسّم حساب الخروجة");
   await expect(page.locator(".tile").nth(0).locator(".tile-stamp")).toHaveText("جديد");
 });
 

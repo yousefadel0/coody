@@ -85,3 +85,16 @@ describe("jamaeya", () => {
     expect(validate(J({ members: Array.from({ length: 31 }, (_, i) => ({ id: `${i}`, name: `${i}`, shares: 1 as const })) }))).toBe("tooMany");
   });
 });
+
+import { clean as cleanJ, decode as decodeJ, encode as encodeJ, blank as blankJ } from "../../src/tools/jamaeya/model";
+describe("jamaeya from outside is rebuilt safely", () => {
+  it("keeps a real one, rejects junk and tampered shapes", () => {
+    const j = { ...blankJ("2026-12"), name: "جمعية", amount: 1000, members: [{ id: "a1", name: "منى", shares: 1 as const }, { id: "b2", name: "كريم", shares: 2 as const }] };
+    expect(decodeJ(encodeJ(j))?.members.length).toBe(2);
+    expect(cleanJ({ ...j, members: [{ id: "a1", name: { evil: 1 }, shares: 1 }] })).toBeNull();
+    expect(cleanJ({ ...j, amount: "1000" })).toBeNull();
+    expect(cleanJ({ ...j, members: Array.from({ length: 500 }, (_, i) => ({ id: "m" + i, name: "x", shares: 1 })) })).toBeNull();
+    expect(cleanJ({ ...j, paid: { 0: ["a1", "ghost", 5] }, order: ["a1", "zzz"] })).toMatchObject({ paid: { 0: ["a1"] }, order: ["a1"] });
+    expect(cleanJ(null)).toBeNull();
+  });
+});

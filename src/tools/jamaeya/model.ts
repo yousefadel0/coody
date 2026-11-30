@@ -138,19 +138,68 @@ export function decode(s: string): Jamaeya | null {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
     const json = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
     const o = JSON.parse(json);
-    const j = (o?.j ?? o) as Jamaeya;
-    if (!j || !Array.isArray(j.members) || typeof j.amount !== "number" || !j.start) return null;
-    return { ...j, id: newId(), paid: j.paid ?? {}, order: j.order ?? [] };
+    const j = clean(o?.j ?? o);
+    return j && { ...j, id: newId() };
   } catch {
     return null;
   }
+}
+
+/**
+ * A jamaeya that came from outside (a shared link, a file, old storage) is rebuilt field by field:
+ * only the shapes we expect, within sane sizes. Anything else → null, never a broken screen.
+ */
+export function clean(x: unknown): Jamaeya | null {
+  const o = x as Record<string, unknown>;
+  if (!o || typeof o !== "object") return null;
+  const str = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
+  const money = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 10_000_000 ? v : null);
+  const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,40}$/.test(v) ? v : null);
+  if (!Array.isArray(o.members) || o.members.length > MAX_MEMBERS) return null;
+  const members: Member[] = [];
+  for (const m of o.members as Record<string, unknown>[]) {
+    const mid = id(m?.id);
+    const name = str(m?.name, 60);
+    if (!mid || name === null || (m.shares !== 1 && m.shares !== 2)) return null;
+    members.push({ id: mid, name, shares: m.shares });
+  }
+  const ids = new Set(members.map((m) => m.id));
+  const amount = money(o.amount);
+  const start = str(o.start, 7);
+  if (amount === null || !start || !/^\d{4}-\d{2}$/.test(start)) return null;
+  const order = Array.isArray(o.order) ? (o.order as unknown[]).filter((v): v is string => typeof v === "string" && ids.has(v)).slice(0, MAX_MEMBERS * 2) : [];
+  const paid: Record<number, string[]> = {};
+  if (o.paid && typeof o.paid === "object")
+    for (const [k, v] of Object.entries(o.paid as Record<string, unknown>)) {
+      const i = Number(k);
+      if (Number.isInteger(i) && i >= 0 && i < MAX_MEMBERS * 2 && Array.isArray(v)) paid[i] = v.filter((p): p is string => typeof p === "string" && ids.has(p));
+    }
+  const amountChanges = Array.isArray(o.amountChanges)
+    ? (o.amountChanges as Record<string, unknown>[])
+        .filter((c) => Number.isInteger(c?.fromMonth) && (c.fromMonth as number) >= 0 && money(c.amount) !== null)
+        .slice(0, 60)
+        .map((c) => ({ fromMonth: c.fromMonth as number, amount: c.amount as number }))
+    : undefined;
+  return {
+    id: id(o.id) ?? newId(),
+    name: str(o.name, 60) ?? "",
+    amount,
+    start,
+    members,
+    order,
+    locked: o.locked === true,
+    paid,
+    ...(amountChanges?.length ? { amountChanges } : {}),
+    createdAt: typeof o.createdAt === "number" && Number.isFinite(o.createdAt) ? o.createdAt : Date.now(),
+  };
 }
 
 /* ---------- storage ---------- */
 const KEY = "coody.jamaeya.v1";
 export function loadAll(): Jamaeya[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]");
+    const all = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(all) ? all.map(clean).filter((j): j is Jamaeya => !!j) : [];
   } catch {
     return [];
   }

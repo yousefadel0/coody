@@ -8,3 +8,8 @@ dev-dist
 test-results
 playwright-report
 .secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -58,7 +58,7 @@ export function Tour({ onDone }: { onDone: () => void }) {
     } catch {
       /* private mode */
     }
-    track("intro_skip", { tour: skipped ? `skip@${i + 1}` : "done" });
+    track("intro_skip", { tour: skipped ? `skip-${i + 1}` : "done" });
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     onDone();
   };
