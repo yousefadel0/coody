@@ -18,7 +18,8 @@ export function initAnalytics() {
   if (src) sessionStorage.setItem(SRC_KEY, src.slice(0, 40));
 
   const id = import.meta.env.VITE_UMAMI_ID as string | undefined;
-  if (!id) return;
+  // no outside scripts, ever, on the page that holds the admin key
+  if (!id || location.pathname.startsWith("/admin")) return;
   const s = document.createElement("script");
   s.defer = true;
   s.src = (import.meta.env.VITE_UMAMI_SRC as string | undefined) || "https://cloud.umami.is/script.js";

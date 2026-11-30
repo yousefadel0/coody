@@ -43,14 +43,23 @@ let status: PlusStatus = { active: false };
 const listeners = new Set<(s: PlusStatus) => void>();
 const emit = () => listeners.forEach((l) => l(status));
 
+/** The latest time this phone has ever shown. Turning the clock back doesn't bring an expired code back. */
+const SEEN_KEY = "coody.seen";
+function trustedNow(): number {
+  const t = Math.max(Date.now(), Number(get(SEEN_KEY)) || 0);
+  put(SEEN_KEY, String(t));
+  return t;
+}
+
 async function refresh() {
   const code = get(CODE_KEY);
   if (!code) {
     status = { active: false };
     return emit();
   }
-  const r = await verifyCode(code, deviceCode());
-  status = r.ok ? { active: true, until: r.payload.e, daysLeft: Math.ceil((r.payload.e - Date.now()) / 86_400_000) } : { active: false, until: undefined };
+  const now = trustedNow();
+  const r = await verifyCode(code, deviceCode(), now);
+  status = r.ok ? { active: true, until: r.payload.e, daysLeft: Math.ceil((r.payload.e - now) / 86_400_000) } : { active: false, until: undefined };
   emit();
 }
 refresh();
@@ -71,7 +80,7 @@ export function usePlus(): PlusStatus {
 export async function activate(text: string): Promise<{ ok: true; payload: PlusPayload } | { ok: false; reason: "bad" | "device" | "expired" }> {
   const code = extractCode(text);
   if (!code) return { ok: false, reason: "bad" };
-  const r = await verifyCode(code, deviceCode());
+  const r = await verifyCode(code, deviceCode(), trustedNow());
   if (r.ok) {
     put(CODE_KEY, code);
     await refresh();

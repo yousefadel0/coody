@@ -7,6 +7,21 @@
   background: var(--paper-2);
   min-height: 100dvh;
 }
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.admin-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px dashed var(--red);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
 .admin-head h1 {
   margin: 0;
   color: var(--red);

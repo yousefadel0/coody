@@ -45,6 +45,8 @@ function linkPreviews(): Plugin {
 }
 
 export default defineConfig({
+  // the live site's address: activation links always point here, wherever /admin is opened
+  define: { __SITE__: JSON.stringify(SITE) },
   plugins: [
     preact(),
     linkPreviews(),
@@ -72,6 +74,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/index.html",
+        // /admin always comes from the network, so it always gets its strict security headers
+        navigateFallbackDenylist: [/^\/admin/],
         globPatterns: ["**/*.{js,css,html,webp,png,woff2,svg}"],
         // Big and rarely needed, so cached the first time they're used instead of on install:
         // heic2any (iPhone photo converter) and engine-*.js (main-thread fallbacks for when Web Workers fail).

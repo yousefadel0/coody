@@ -28,8 +28,8 @@ export function newDeviceCode(rand: () => number = Math.random): string {
 }
 export const normDevice = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{3})(.{3})$/, "$1-$2");
 
-export async function signCode(payload: PlusPayload, privateJwk: JsonWebKey): Promise<string> {
-  const key = await crypto.subtle.importKey("jwk", privateJwk, ALG, false, ["sign"]);
+export async function signCode(payload: PlusPayload, privateKey: JsonWebKey | CryptoKey): Promise<string> {
+  const key = privateKey instanceof CryptoKey ? privateKey : await crypto.subtle.importKey("jwk", privateKey, ALG, false, ["sign"]);
   const body = new TextEncoder().encode(JSON.stringify(payload));
   const sig = new Uint8Array(await crypto.subtle.sign(SIGN, key, body));
   return `${b64u(body)}.${b64u(sig)}`;
@@ -51,6 +51,7 @@ export async function verifyCode(code: string, device: string, now = Date.now(),
     const ok = await crypto.subtle.verify(SIGN, key, unb64u(sig), bodyBytes);
     if (!ok) return { ok: false, reason: "bad" };
     const payload = JSON.parse(new TextDecoder().decode(bodyBytes)) as PlusPayload;
+    if (payload?.p !== "plus" || typeof payload.d !== "string" || !Number.isFinite(payload.e)) return { ok: false, reason: "bad" };
     if (normDevice(payload.d) !== normDevice(device)) return { ok: false, reason: "device" };
     if (payload.e < now) return { ok: false, reason: "expired" };
     return { ok: true, payload };
