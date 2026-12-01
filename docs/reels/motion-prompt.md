@@ -5,8 +5,8 @@
 ## المرفقات
 - الصوت (الـ voice over)
 - اللوجو: `public/brand/wordmark.webp`
-- يوسف: `brand/characters/host-*.jpg` (amazed, pointing, wink, sipping, shocked, laughing, thinking)
-- الكوباية: `brand/mascot-sheet.webp`
+- يوسف (صور مقصوصة من غير خلفية، أحسن للتحريك): `public/characters/host/` ← `amazed@2x.png`، `pointing@2x.png`، `wink@2x.png`، `shocked@2x.png`، `sipping@2x.png`، `laughing@2x.png`
+- الكوباية (من غير خلفية): `public/mascot/` ← `celebrate.webp`، `shocked.webp`، `point.webp`، `idea.webp`
 - تسجيل شاشة لوضع العرض بتاع الأداة (مثلاً `coody-sepia.vercel.app/t/jamaeya?demo=1`) على موبايل
 
 ## الجزء الثابت
@@ -36,6 +36,7 @@ CHARACTERS (from the attached images, never redesign them)
 - The tea glass mirrors Youssef's emotion: when he is amazed, it jumps and sparkles; when he winks, it winks; when he is shocked, the tea splashes; when he sips, steam curls up.
 - Animate them as cut-out poster characters: squash-and-stretch pops, head tilts, little bounces on stressed syllables. Lip-sync is not required; react to the voice instead.
 - They joke WITH the viewer, never AT them.
+- Use ONLY the attached character images. If no character images are attached, do NOT draw or generate any person or mascot: leave the right third of the frame empty (sunburst only) so they can be added later.
 
 MOTION LANGUAGE
 - Snappy ease-out with overshoot (back-out) on every entrance; quick ease-in on exits.
