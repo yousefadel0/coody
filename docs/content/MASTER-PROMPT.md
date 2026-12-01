@@ -90,7 +90,12 @@ STRUCTURE (proportions; follow the voice)
 2. PROBLEM (~15%): the pain, fast and funny.
 3. THE SOLUTION (~45%): the steps or points, each with a 2–3 word label.
 4. WOW (~15%): the result reveal.
-5. CTA (last ~3s): the end card.
+5. CTA + FINALE (last ~4s): the end card with SAVE + FOLLOW.
+
+FINALE: SAVE + FOLLOW (every video, last ~4 seconds, the coolest beat of the video)
+- SAVE: Youssef taps the save/bookmark icon on screen; it fills in; the glass hugs it. On screen: «احفظه 🔖».
+- FOLLOW: Youssef slides into frame, WINKS at the camera, then presses a big FOLLOW button himself with one finger. It flips to «Following ✓», a stamp «من العيلة 😉» lands, the glass does a victory dance. Make it playful and cool, never begging.
+- If the voice-over has no save/follow line, still show both silently over the end card.
 
 END CARDS
 - Always: red ribbon «مش سحر… ده كودي ✨», under it a cream pill «شغل ساعة في شفطة شاي ☕», handle @c0ody, the Coody wordmark stamps in last.

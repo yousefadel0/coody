@@ -9,7 +9,9 @@
 > افتح الواتساب ← الإعدادات ← الحساب ← **التحقق بخطوتين** ← وحط رقم سري من 6 أرقام إنت بس اللي تعرفه.
 > كده حتى لو حد خد الكود… مش هيعرف يدخل.
 > وافتكر: **الكود ده مابيتبعتش لحد. أي حد.** حتى لو صاحبك.
-> ابعت الفيديو ده لجروب العيلة… قبل ما الحرامي يبعتلهم هو ☕
+> **احفظ الفيديو ده** عشان لو حد سألك ترجعله،
+> وابعته لجروب العيلة… قبل ما الحرامي يبعتلهم هو ☕
+> واعمل فولو 😉 الحرامي ليه ألف طريقة… وإحنا ليه ألف قفل.
 
 ## بلوك الفكرة
 
@@ -33,8 +35,10 @@ CHARACTER BEATS:
 - The aunt joke: LAUGHING; the glass facepalms.
 - The steps: Youssef small in the corner, POINTING at each step as it is tapped; the glass ticks each one.
 - The padlock: Youssef snaps the padlock shut on the beat; WINK + finger to lips.
-- CTA: POINTING DOWN, then mimes sending to a family group.
-KEYWORD (Instagram/Facebook): none — END CARD OVERRIDE: replace the keyword box with «ابعتها لجروب العيلة 👨‍👩‍👧» and a share-arrow icon.
+- SAVE: on «احفظ الفيديو» Youssef taps the save/bookmark icon on screen; it fills in and the glass hugs it.
+- SHARE: mimes sending to a family group; paper-plane flies out.
+- FOLLOW (last beat, the coolest moment): Youssef slides into frame, WINKS at camera, then presses a big FOLLOW button himself with one finger; it flips to «Following ✓», a stamp «من العيلة 😉» lands, the glass does a little victory dance.
+KEYWORD (Instagram/Facebook): none — END CARD OVERRIDE: replace the keyword box with «احفظه 🔖 وابعته لجروب العيلة 👨‍👩‍👧», then the standard SAVE + FOLLOW finale.
 LINK (TikTok/Shorts): none — same end card override («ابعتها لجروب العيلة 👨‍👩‍👧»).
 COVER TITLE (2–4 words): «اوعى تبعت الكود!»
 COVER EMOTION: shocked (stop hand toward camera)
