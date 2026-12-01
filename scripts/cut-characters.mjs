@@ -6,11 +6,12 @@
 // (grumpy / dizzy glass in the host's hand), we place the tea glass from the brand's own mascot sheet
 // over the happy glass he's holding. Same character, same drawing, different face.
 import sharp from "sharp";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 
 const SRC = "brand/characters";
 const OUT = "public/characters/host";
 mkdirSync(OUT, { recursive: true });
+mkdirSync(`${SRC}/cut`, { recursive: true });
 
 export const POSES = ["mischievous", "shocked", "pointing", "bored", "laughing", "thinking", "amazed", "sipping", "wink"];
 
@@ -53,6 +54,8 @@ const white = (r, g, b) => Math.min(r, g, b) > 226 && Math.max(r, g, b) - Math.m
 const cream = (r, g, b) => r > 205 && g > 192 && b > 165 && r - b < 60 && Math.abs(r - g) < 30; // the paper colour of the sheets
 
 async function exportPose(name, png) {
+  // full-size cut-out (1000px) for social images and videos (brand/characters/cut), not shipped in the app
+  await sharp(png).png().toFile(`${SRC}/cut/${name}.png`);
   for (const [suffix, size] of [["", 300], ["@2x", 600]]) {
     const img = sharp(png).resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } });
     await img.clone().webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(`${OUT}/${name}${suffix}.webp`);
@@ -90,6 +93,7 @@ const turn = await sharp(`${SRC}/host-turnaround.jpg`).extract({ left: 60, top: 
 const tmp = `${OUT}/_front.png`;
 await sharp(turn).toFile(tmp);
 const front = await cutout(tmp, cream);
+rmSync(tmp); // a temp file: must never ship inside public/
 await sharp(front).trim().resize({ height: 600 }).webp({ quality: 80, alphaQuality: 90 }).toFile(`${OUT}/fullbody@2x.webp`);
 await sharp(front).trim().resize({ height: 300 }).webp({ quality: 80, alphaQuality: 90 }).toFile(`${OUT}/fullbody.webp`);
 await sharp(front).trim().resize({ height: 600 }).png({ palette: true }).toFile(`${OUT}/fullbody@2x.png`);
