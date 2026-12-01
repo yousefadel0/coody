@@ -31,12 +31,34 @@ VISUAL WORLD (use these exact colors)
 - Graphic devices: red ribbon banners with folded ends, rubber-stamp slams (rotated -8°, ink texture), torn-paper reveals, retro ticket and price-tag shapes, a Cairo skyline silhouette (minarets, domes, palms) along the bottom edge.
 - Thick ink outlines (6px) and hard drop shadows offset down-right, like printed posters. No glossy gradients, no glassmorphism, no neon, no generic corporate stock footage.
 
-CHARACTERS (from the attached images, never redesign them)
-- Youssef (the host, an engineer who builds tools that save people time) and his tea glass are ONE duo. They are the stars of every scene.
-- The tea glass mirrors Youssef's emotion: when he is amazed, it jumps and sparkles; when he winks, it winks; when he is shocked, the tea splashes; when he sips, steam curls up.
-- Animate them as cut-out poster characters: squash-and-stretch pops, head tilts, little bounces on stressed syllables. Lip-sync is not required; react to the voice instead.
-- They joke WITH the viewer, never AT them.
-- Use ONLY the attached character images. If no character images are attached, do NOT draw or generate any person or mascot: leave the right third of the frame empty (sunburst only) so they can be added later.
+CHARACTER DIRECTION — Youssef + the tea glass (this is the heart of the video)
+You already have Youssef and his tea glass. Keep their faces, outfit and proportions exactly as they are; only animate them.
+- Who they are: Youssef is the engineer who built the tool: confident, warm, a little cheeky. The tea glass is his comedy sidekick: it reacts a beat after him and always bigger than him. They joke WITH the viewer, never AT them.
+- They are on screen in every scene. During screen-recording close-ups Youssef shrinks into a corner and keeps reacting.
+
+THE VOICE DRIVES THE PERFORMANCE
+- Youssef is the one speaking. Lip-sync him to the voice-over whenever his face is visible; mouth closed in the pauses.
+- Every stressed word gets a body accent exactly on its syllable: a head nod, an eyebrow raise, or a hand "hit".
+- Timing of every gesture: anticipation starts 4 frames BEFORE the stressed syllable, the hit lands ON it, then settle in 6 frames with a small overshoot.
+- In pauses he is alive, never frozen: a tiny 2° idle sway and a blink every 2–4 seconds.
+- The glass ALWAYS reacts 3–4 frames AFTER Youssef (a comedy double-take), with stronger squash-and-stretch.
+
+EMOTION MAP (what the voice says → what they do)
+- A question to the viewer → Youssef leans into the camera, one eyebrow up, open hand toward the lens. The glass tilts and a "?" pops above it.
+- The problem / the pain → SHOCKED: Youssef jerks back, eyes wide. The tea splashes out of the glass.
+- "شوف / تعالى أوريك / بص" → POINTING at the phone or the next element. The glass slides along the pointing line like a laser pointer.
+- A number, a result, "خلاص" → AMAZED: jaw drops, then a slow proud grin. The glass jumps and sparkles burst around it.
+- Privacy, "من غير باسورد", "مش بيترفع" → WINK + finger to lips. The glass winks too and a padlock stamp lands.
+- A joke → LAUGHING: shoulders bounce on the rhythm of the laugh. The glass jiggles and spills a little tea.
+- Calm confidence, "في ثانية", "سهلة" → SIPPING: he sips slowly, steam curls up from the glass.
+- The call to action → POINTING DOWN at the comment button, nodding once on each word of the keyword. The glass bounces toward the arrow.
+
+PLACEMENT (Arabic reads right to left, so the eye starts on the right)
+- Hook: Youssef big, chest-up, on the RIGHT, 60% of the frame height, looking at camera.
+- Tool demo: Youssef small (25% height) in the bottom-right corner, reacting to every tap; he never covers the phone screen or any text.
+- Wow moment: back to full size, with a 0.5-second camera punch-in on his face.
+- End card: full body on the right, pointing at the keyword box on the left.
+- Never inside the bottom 380 px, never behind text.
 
 MOTION LANGUAGE
 - Snappy ease-out with overshoot (back-out) on every entrance; quick ease-in on exits.
@@ -83,6 +105,7 @@ EPISODE
 - Step labels: «صدّر الشات» ← «افتحه في كودي» ← «طلّع الأشباح»
 - Wow moment: the ghost ranking card flips in like a cinema ticket, with the top "ghost" stamped «👻 أشبح واحد».
 - Use the WhatsApp green #25D366 only as a tiny accent.
+- CHARACTER BEATS: hook → Youssef THINKING, counting the silent avatars on his fingers, then confused; the glass scratches its head. "صدّر الشات" → POINTING. Ghost hunt → Youssef holds up the glass and it glows like a flashlight sweeping the screen; each ghost caught → he snaps his fingers on the syllable. Top ghost revealed → LAUGHING; the glass shivers like it saw a ghost. Privacy line → WINK. CTA → POINTING DOWN.
 ```
 
 ### حلقة 9: مين مش عاملك فولو باك؟
@@ -95,6 +118,7 @@ EPISODE
 - Step labels: «نزّل بياناتك من إنستجرام» ← «افتحها في كودي» ← «شوف الليستة»
 - Wow moment: the count of non-followers counts up fast and lands with a stamp; Youssef sips calmly, the glass raises an eyebrow.
 - Strong trust beat: a padlock stamp «من غير باسورد 🔒».
+- CHARACTER BEATS: hook question → Youssef LEANS IN to camera, eyebrow up. "من غير باسورد" → WINK + finger to lips; the glass zips its lip. Lists sliding → he follows them with his eyes like a tennis match; the glass does the same, dizzy. The count lands → AMAZED, then SIPPING calmly as if he knew it all along; the glass raises an eyebrow at the screen. CTA → POINTING DOWN.
 ```
 
 ### حلقة 10: نظّم الجمعية
@@ -107,4 +131,5 @@ EPISODE
 - Step labels: «اكتب الأسامي» ← «القرعة قدام الكل» ← «تابع مين دفع»
 - Wow moment: the draw: drum spins faster, sunburst spins, each name lands with a stamp «الشهر ده»; confetti of paper money and tea leaves. Youssef: amazed; the glass celebrates.
 - Joke beat on screen (light, never mocking): «قابض بدري؟ عزومة علينا بقى ☕»
+- CHARACTER BEATS: hook → SHOCKED; two little cut-out hands fight over a paper behind him and the glass ducks. Writing names → Youssef taps one finger per name, on each name in the voice; the glass nods each time. The draw → Youssef turns the drum handle on the beat of the voice; the glass rides on top of the drum, getting dizzy. Each name lands → he POINTS at it and the glass stamps it. "قابض بدري" joke → WINK; the glass LAUGHS. CTA → POINTING DOWN.
 ```
