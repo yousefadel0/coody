@@ -27,10 +27,10 @@ test.beforeEach(async ({ page }) => {
 test("home lists the newest tools first, with the new stamp", async ({ page }) => {
   await page.goto("/");
   const titles = page.locator(".tile .tile-title");
-  await expect(titles.nth(0)).toHaveText("نظّم الجمعية");
-  await expect(titles.nth(1)).toHaveText("مين مش عاملك فولو باك؟");
-  await expect(titles.nth(2)).toHaveText("أشباح جروب الواتساب");
-  await expect(titles.nth(3)).toHaveText("قسّم حساب الخروجة");
+  await expect(titles.nth(0)).toHaveText("جروبك رابد");
+  await expect(titles.nth(1)).toHaveText("نظّم الجمعية");
+  await expect(titles.nth(2)).toHaveText("مين مش عاملك فولو باك؟");
+  await expect(titles.nth(3)).toHaveText("أشباح جروب الواتساب");
   await expect(page.locator(".tile").nth(0).locator(".tile-stamp")).toHaveText("جديد");
 });
 

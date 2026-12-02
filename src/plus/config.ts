@@ -8,7 +8,7 @@ export const PLUS = {
   /** free uses per tool in any 7-day window */
   weeklyFree: 3,
   /** tools that count toward the weekly free uses */
-  meteredTools: ["pdf", "photos", "merge", "whatsapp", "followback", "location"],
+  meteredTools: ["wrapped", "pdf", "photos", "merge", "whatsapp", "followback", "location"],
   /** size limits for guests (Plus has none) */
   sizes: { pdfPages: 20, photos: 300, mergeFiles: 5, jamaeyas: 1 },
   /** remind before the subscription ends */

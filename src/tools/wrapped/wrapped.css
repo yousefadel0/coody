@@ -1,0 +1,206 @@
+/* جروبك رابد: story slides in the poster world */
+.wr-show {
+  display: grid;
+  gap: 16px;
+}
+.wr-stage {
+  position: relative;
+  width: min(100%, 440px);
+  aspect-ratio: 9 / 16;
+  max-height: 78dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-xl);
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.4s;
+  --bg: var(--red);
+  --ray: rgba(255, 255, 255, 0.08);
+  --fg: var(--paper);
+  background: var(--bg);
+  color: var(--fg);
+}
+.wr-stage.tone-red {
+  --bg: var(--red);
+}
+.wr-stage.tone-sun {
+  --bg: var(--sun);
+  --ray: rgba(255, 255, 255, 0.28);
+  --fg: var(--ink);
+}
+.wr-stage.tone-navy {
+  --bg: var(--navy);
+  --ray: rgba(242, 182, 50, 0.08);
+}
+.wr-stage.tone-olive {
+  --bg: var(--olive);
+  --ray: rgba(242, 182, 50, 0.1);
+}
+.wr-rays {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 1600px;
+  height: 1600px;
+  margin: -800px 0 0 -800px;
+  background: repeating-conic-gradient(from 0deg, var(--ray) 0 7.5deg, transparent 7.5deg 15deg);
+  animation: spin 40s linear infinite;
+  pointer-events: none;
+}
+.wr-bars {
+  position: absolute;
+  inset: 10px 10px auto;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  direction: rtl;
+}
+.wr-bars i {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+  position: relative;
+}
+.wr-bars i.done {
+  background: var(--fg);
+}
+.wr-bars i.on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  transform-origin: right;
+  animation: wr-fill var(--ms) linear forwards;
+}
+.wr-bars i.is-held::after {
+  animation-play-state: paused;
+}
+@keyframes wr-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.wr-slide {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 54px 18px 0;
+  text-align: center;
+}
+.wr-kicker {
+  margin: 0;
+  padding: 2px 14px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 17px;
+  animation: wr-in 0.4s var(--ease-out) both;
+}
+.wr-big {
+  margin: 6px 0 0;
+  font-size: clamp(56px, 19vw, 92px);
+  line-height: 1.05;
+  text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.28);
+  overflow-wrap: anywhere;
+  animation: wr-slam 0.55s 0.15s var(--ease-pop) both;
+}
+.wr-big.is-long {
+  font-size: clamp(36px, 11vw, 58px);
+}
+.wr-big.is-emoji {
+  font-size: clamp(90px, 30vw, 140px);
+  text-shadow: none;
+}
+.wr-sub {
+  margin: 0;
+  max-width: 300px;
+  font-weight: 800;
+  font-size: 19px;
+  line-height: 1.6;
+  animation: wr-in 0.45s 0.45s var(--ease-out) both;
+}
+@keyframes wr-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes wr-slam {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-4deg);
+  }
+  70% {
+    transform: scale(0.95) rotate(1deg);
+  }
+}
+.wr-host {
+  position: absolute;
+  z-index: 1;
+  bottom: -2%;
+  left: 50%;
+  width: var(--duo);
+  height: var(--duo);
+  margin-left: calc(var(--duo) / -2);
+  animation: wr-pop 0.5s 0.3s var(--ease-pop) both;
+}
+.wr-host img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(4px 5px 0 rgba(0, 0, 0, 0.35));
+}
+@keyframes wr-pop {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.85);
+  }
+}
+.wr-brand {
+  position: absolute;
+  z-index: 3;
+  bottom: 10px;
+  right: 12px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+}
+.wr-after {
+  display: grid;
+  gap: 12px;
+  animation: wr-in 0.5s var(--ease-out) both;
+}
+.wr-challenge {
+  margin: 0;
+  padding: 12px 14px;
+  border: 3px dashed var(--red);
+  border-radius: var(--r-lg);
+  background: #fff;
+  font-weight: 900;
+  line-height: 1.7;
+  text-align: center;
+}
+.wr-again {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-rays,
+  .wr-big,
+  .wr-sub,
+  .wr-kicker,
+  .wr-host {
+    animation: none;
+  }
+}

@@ -1,5 +1,5 @@
 // Poster-style tool icons: thick ink outline, flat brand fills. Hand-drawn SVG, no icon font.
-export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split" | "jamaeya";
+export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split" | "jamaeya" | "wrapped";
 
 const INK = "#1E1B18";
 
@@ -38,6 +38,12 @@ export function ToolIcon({ id, size = 64 }: { id: IconId; size?: number }) {
           <path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5" />
           <rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F" />
           <path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2" />
+        </svg>
+      );
+    case "wrapped":
+      return (
+        <svg {...common}>
+          <rect x="8" y="24" width="48" height="32" rx="3" fill="#B5322B"/><rect x="5" y="16" width="54" height="11" rx="3" fill="#F2B632"/><path d="M32 16v40" stroke="#FBF6EA" stroke-width="6"/><path d="M32 16v40"/><path d="M32 16c-6-10-18-9-14-2 3 4 14 2 14 2zM32 16c6-10 18-9 14-2-3 4-14 2-14 2z" fill="#F2B632"/><path d="M16 38l3 3 6-7M40 44h10" stroke="#FBF6EA" stroke-width="2.5"/>
         </svg>
       );
     case "jamaeya":

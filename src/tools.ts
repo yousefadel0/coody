@@ -29,6 +29,18 @@ export interface ToolDef {
 export const TOOLS: ToolDef[] = [
   // newest first: they lead the home grid
   {
+    id: "wrapped",
+    icon: "wrapped",
+    titleAr: ar.wrapped.title,
+    shortAr: ar.wrapped.short,
+    promiseAr: ar.wrapped.promise,
+    episode: 14,
+    isNew: true,
+    colabUrl: "",
+    status: "ready",
+    load: () => import("./tools/wrapped"),
+  },
+  {
     id: "jamaeya",
     icon: "jamaeya",
     titleAr: ar.jamaeya.title,
