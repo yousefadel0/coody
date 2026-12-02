@@ -17,9 +17,10 @@ export function initAnalytics() {
   const src = new URLSearchParams(location.search).get("src");
   if (src) sessionStorage.setItem(SRC_KEY, src.slice(0, 40));
 
-  const id = import.meta.env.VITE_UMAMI_ID as string | undefined;
-  // no outside scripts, ever, on the page that holds the admin key
-  if (!id || location.pathname.startsWith("/admin")) return;
+  // Umami Cloud (EU), cookie-free counts only. The website ID is public (it sits in every page anyway).
+  const id = (import.meta.env.VITE_UMAMI_ID as string | undefined) || "dbd63a87-c366-480b-babe-f3c7c02e6cc3";
+  // only the live site counts (not localhost, tests or previews), and never the page that holds the admin key
+  if (!id || location.host !== new URL(__SITE__).host || location.pathname.startsWith("/admin")) return;
   const s = document.createElement("script");
   s.defer = true;
   s.src = (import.meta.env.VITE_UMAMI_SRC as string | undefined) || "https://cloud.umami.is/script.js";
