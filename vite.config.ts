@@ -22,7 +22,10 @@ function linkPreviews(): Plugin {
   return {
     name: "coody-link-previews",
     apply: "build",
-    transformIndexHtml: (html) => html.replaceAll("%SITE%", SITE),
+    // A build stamp makes index.html different on every release, so the offline copy (service worker)
+    // always re-downloads it, together with the latest security headers.
+    transformIndexHtml: (html) => html.replaceAll("%SITE%", SITE).replace("</head>", `  <meta name="build" content="${Date.now().toString(36)}" />
+  </head>`),
     closeBundle() {
       const base = readFileSync("dist/index.html", "utf8");
       for (const id of SHARE_TOOLS) {
