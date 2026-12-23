@@ -10,11 +10,12 @@ import { canShareFile, copyText, downloadFile, shareFile } from "../../lib/share
 import { toast } from "../../lib/toast";
 import { today } from "../../lib/format";
 import { confetti, vibrate } from "../../lib/fx";
-import { isDemo, tap, wait } from "../../lib/demo";
+import { isDemo, tap } from "../../lib/demo";
 import { gateMonthly, gatePerk, monthLeft, recordMonthUse, usePlus } from "../../plus/state";
 import { money, parseAmount } from "../split/calc";
 import { renderInvoice } from "./draw";
-import { dashboard, emptyBook, invoiceNo, lineTotal, mergeBooks, parseBook, quickItems, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type ThemeId } from "./model";
+import { findCustomers, parseCatalog, parseOrder, type Customer, type Order } from "./order";
+import { dashboard, emptyBook, invoiceNo, lineTotal, mergeBooks, parseBook, products, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type ThemeId } from "./model";
 
 const S = ar.invoice;
 const KEY = "coody.invoices.v1";
@@ -33,7 +34,7 @@ const loadBook = (): Book => {
   }
 };
 
-type View = { at: "book" } | { at: "form"; draft: Invoice; isNew: boolean } | { at: "ready"; id: string };
+type View = { at: "book" } | { at: "form"; draft: Invoice; isNew: boolean; message?: string } | { at: "ready"; id: string };
 
 export default function InvoiceTool({ tool }: ToolProps) {
   const demo = isDemo();
@@ -56,17 +57,27 @@ export default function InvoiceTool({ tool }: ToolProps) {
     setView(v);
     window.scrollTo(0, 0);
   };
-  const start = () => {
+  /** message: undefined = plain form, "" = open the paste box, text = fill from it. like = repeat that order. */
+  const start = (message?: string, like?: Invoice) => {
     if (!demo && !gateMonthly(tool.id)) return;
     vibrate(8);
     const theme = book.invoices[0]?.theme ?? "classic";
-    go({ at: "form", isNew: true, draft: { id: uid(), no: book.seq + 1, at: Date.now(), customer: "", phone: "", lines: [newLine()], shipping: 0, discount: 0, paid: 0, note: book.invoices[0]?.note ?? "", theme } });
+    go({
+      at: "form",
+      isNew: true,
+      message,
+      draft: { id: uid(), no: book.seq + 1, at: Date.now(), customer: like?.customer ?? "", phone: like?.phone ?? "", lines: like ? like.lines.map((l) => ({ ...l, id: uid() })) : [newLine()], shipping: like?.shipping ?? book.shop.shipping ?? 0, discount: 0, paid: 0, note: book.invoices[0]?.note ?? "", theme },
+    });
+  };
+  const startPaste = async () => {
+    if (!demo && !gateMonthly(tool.id)) return;
+    start(demo ? DEMO_MESSAGE : await readClipboard());
   };
   const patch = (inv: Invoice) => commit({ ...book, invoices: book.invoices.map((i) => (i.id === inv.id ? inv : i)) });
 
   const finish = (inv: Invoice, shop: Shop, isNew: boolean) => {
     const clean = { ...inv, customer: inv.customer.trim(), note: inv.note.trim(), lines: usableLines(inv.lines), paid: totals(inv).paid };
-    commit({ shop, seq: Math.max(book.seq, clean.no), invoices: isNew ? [clean, ...book.invoices] : book.invoices.map((i) => (i.id === clean.id ? clean : i)) });
+    commit({ ...book, shop, seq: Math.max(book.seq, clean.no), invoices: isNew ? [clean, ...book.invoices] : book.invoices.map((i) => (i.id === clean.id ? clean : i)) });
     if (isNew) {
       if (!demo) {
         recordMonthUse(tool.id);
@@ -90,7 +101,7 @@ export default function InvoiceTool({ tool }: ToolProps) {
         </button>
       )}
       {view.at === "form" ? (
-        <Form key={view.draft.id} start={view.draft} isNew={view.isNew} book={book} onBack={() => go(view.isNew ? { at: "book" } : { at: "ready", id: view.draft.id })} onDone={(i, s) => finish(i, s, view.isNew)} />
+        <Form key={view.draft.id} start={view.draft} isNew={view.isNew} message={view.message} book={book} onBack={() => go(view.isNew ? { at: "book" } : { at: "ready", id: view.draft.id })} onDone={(i, s) => finish(i, s, view.isNew)} />
       ) : open ? (
         <Ready
           inv={open}
@@ -100,7 +111,8 @@ export default function InvoiceTool({ tool }: ToolProps) {
           onChange={patch}
           onShop={(shop) => commit({ ...book, shop })}
           onEdit={() => go({ at: "form", draft: open, isNew: false })}
-          onAnother={start}
+          onAnother={() => start()}
+          onRepeat={() => start(undefined, open)}
           onDelete={() => {
             if (!confirm(t(S.delAsk, { no: invoiceNo(open.no) }))) return;
             commit({ ...book, invoices: book.invoices.filter((i) => i.id !== open.id) });
@@ -108,14 +120,14 @@ export default function InvoiceTool({ tool }: ToolProps) {
           }}
         />
       ) : (
-        <BookView book={book} demo={demo} toolId={tool.id} promise={tool.promiseAr} onNew={start} onOpen={(id) => go({ at: "ready", id })} onBook={commit} />
+        <BookView book={book} demo={demo} toolId={tool.id} promise={tool.promiseAr} onNew={() => start()} onPaste={startPaste} onOpen={(id) => go({ at: "ready", id })} onBook={commit} />
       )}
     </div>
   );
 }
 
 /* ============================== the notebook ============================== */
-function BookView({ book, demo, toolId, promise, onNew, onOpen, onBook }: { book: Book; demo: boolean; toolId: string; promise?: string; onNew: () => void; onOpen: (id: string) => void; onBook: (b: Book) => boolean }) {
+function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook }: { book: Book; demo: boolean; toolId: string; promise?: string; onNew: () => void; onPaste: () => void; onOpen: (id: string) => void; onBook: (b: Book) => boolean }) {
   usePlus(); // re-render when Plus switches on
   const [owedOnly, setOwedOnly] = useState(false);
   const [shown, setShown] = useState(30);
@@ -142,6 +154,10 @@ function BookView({ book, demo, toolId, promise, onNew, onOpen, onBook }: { book
 
       <button class="btn btn--giant btn--shine inv-new" onClick={onNew}>
         + {S.create}
+      </button>
+      <button class="inv-paste" onClick={onPaste}>
+        <b>📋 {S.paste}</b>
+        <small>{S.pasteSub}</small>
       </button>
       {!demo && left <= 5 && <p class="inv-left">{t(S.left, { n: left })}</p>}
 
@@ -188,10 +204,55 @@ function BookView({ book, demo, toolId, promise, onNew, onOpen, onBook }: { book
           )}
         </>
       )}
+      <Catalog book={book} onBook={onBook} />
       <Backup book={book} demo={demo} onBook={onBook} />
       <p class="inv-legal">{S.legal}</p>
     </>
   );
+}
+
+/** The price list: a plain text box, because typing or pasting lines beats filling a table on a phone. */
+function Catalog({ book, onBook }: { book: Book; onBook: (b: Book) => boolean }) {
+  const all = products(book);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(() => (book.catalog.length ? book.catalog : all).map((p) => `${p.name} ${p.price}`).join("\n"));
+  const [ship, setShip] = useState(book.shop.shipping ?? 0);
+  const { items, bad } = parseCatalog(text);
+  return (
+    <details class="inv-panel inv-catalog" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>
+        🏷️ {S.catalog} {book.catalog.length > 0 && <em>{t(S.catalogCount, { n: book.catalog.length })}</em>}
+        {!book.catalog.length && <small>{S.catalogNudge}</small>}
+      </summary>
+      <p>{S.catalogSub}</p>
+      <textarea rows={6} dir="rtl" aria-label={S.catalog} placeholder={S.catalogPh} value={text} onInput={(e) => setText(e.currentTarget.value)} />
+      {bad.length > 0 && <p class="inv-bad">⚠️ {t(S.catalogBad, { list: bad.slice(0, 3).join("، ") })}</p>}
+      <Amount label={S.catalogShip} value={ship} onChange={setShip} />
+      <button
+        type="button"
+        class="btn btn--sun"
+        onClick={() => {
+          const shop = { ...book.shop };
+          if (ship > 0) shop.shipping = ship;
+          else delete shop.shipping;
+          if (!onBook({ ...book, shop, catalog: items })) return;
+          toast(S.catalogSaved);
+          setOpen(false);
+        }}
+      >
+        {S.catalogSave} ({t(S.catalogCount, { n: items.length })})
+      </button>
+    </details>
+  );
+}
+
+/** "" when the browser won't share the clipboard (Instagram's browser, or the person said no): we open a box instead. */
+async function readClipboard(): Promise<string> {
+  try {
+    return (await navigator.clipboard.readText()).trim();
+  } catch {
+    return "";
+  }
 }
 
 function Backup({ book, demo, onBook }: { book: Book; demo: boolean; onBook: (b: Book) => boolean }) {
@@ -279,22 +340,37 @@ function Amount({ label, value, onChange, cls = "" }: { label: string; value: nu
   );
 }
 
-function Form({ start, isNew, book, onBack, onDone }: { start: Invoice; isNew: boolean; book: Book; onBack: () => void; onDone: (i: Invoice, s: Shop) => void }) {
-  const [inv, setInv] = useState(start);
+function Form({ start, isNew, message, book, onBack, onDone }: { start: Invoice; isNew: boolean; message?: string; book: Book; onBack: () => void; onDone: (i: Invoice, s: Shop) => void }) {
+  const stock = useMemo(() => products(book), []);
+  // pasted from the notebook screen: arrives already filled
+  const [first] = useState(() => (message ? parseOrder(message, stock, book.invoices) : null));
+  const [inv, setInv] = useState(() => (first ? fill(start, first) : start));
+  const [order, setOrder] = useState<Order | null>(first);
+  const [msg, setMsg] = useState(message ?? "");
+  const [box, setBox] = useState(message === "");
+  const [who, setWho] = useState<Customer[]>([]);
+  const [known, setKnown] = useState<Customer | null>(null);
   const [shopName, setShopName] = useState(book.shop.name);
   const askShop = !book.shop.name;
-  const quick = useMemo(() => quickItems(book.invoices), []);
+  const quick = stock.slice(0, 12);
   const x = totals(inv);
   const set = (p: Partial<Invoice>) => setInv((i) => ({ ...i, ...p }));
   const setLine = (id: string, p: Partial<Line>) => setInv((i) => ({ ...i, lines: i.lines.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
 
-  const addQuick = (name: string, price: number) => {
+  const readMessage = (text: string) => {
+    const o = parseOrder(text, stock, book.invoices);
+    setOrder(o);
+    setInv((i) => fill(i, o));
+    setBox(false);
+    vibrate(12);
+  };
+  const addQuick = (name: string, price: number, qty = 1) => {
     vibrate(8);
     setInv((i) => {
       const same = i.lines.find((l) => l.name.trim() === name && l.price === price);
-      if (same) return { ...i, lines: i.lines.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l)) };
+      if (same) return { ...i, lines: i.lines.map((l) => (l === same ? { ...l, qty: l.qty + qty } : l)) };
       const blank = i.lines.find((l) => !l.name.trim() && !l.price);
-      return { ...i, lines: blank ? i.lines.map((l) => (l === blank ? { ...l, name, price } : l)) : [...i.lines, newLine(name, price)] };
+      return { ...i, lines: blank ? i.lines.map((l) => (l === blank ? { ...l, name, price, qty } : l)) : [...i.lines, { ...newLine(name, price), qty }] };
     });
   };
   const submit = (e: Event) => {
@@ -322,16 +398,108 @@ function Form({ start, isNew, book, onBack, onDone }: { start: Invoice; isNew: b
           <input type="text" maxLength={40} placeholder={S.shopPh} value={shopName} onInput={(e) => setShopName(e.currentTarget.value)} />
         </label>
       )}
+      {isNew && !box && (
+        <button
+          type="button"
+          class="inv-paste"
+          onClick={async () => {
+            const text = isDemo() ? DEMO_MESSAGE : await readClipboard();
+            setMsg(text);
+            if (text) readMessage(text);
+            else setBox(true);
+          }}
+        >
+          <b>📋 {S.paste}</b>
+          {!order && <small>{S.pasteSub}</small>}
+        </button>
+      )}
+      {box && (
+        <div class="inv-panel inv-box">
+          <label class="inv-field">
+            <span>{S.pasteBox}</span>
+            <textarea rows={5} dir="auto" autofocus placeholder={S.pastePh} value={msg} onInput={(e) => setMsg(e.currentTarget.value)} />
+          </label>
+          <div class="inv-two">
+            <button type="button" class="btn btn--sun" disabled={!msg.trim()} onClick={() => readMessage(msg)}>
+              {S.pasteGo}
+            </button>
+            <button type="button" class="btn btn--paper" onClick={() => setBox(false)}>
+              {S.pasteClose}
+            </button>
+          </div>
+        </div>
+      )}
+      {order && !box && (
+        <div class="inv-found" role="status">
+          <blockquote dir="auto">{msg}</blockquote>
+          <p>{foundText(order)}</p>
+          {order.ask.map((a) => (
+            <div class="inv-ask" key={a.word}>
+              <b>{t(S.which, { word: a.word })}</b>
+              <div class="inv-quick">
+                {a.options.map((p) => (
+                  <button
+                    type="button"
+                    key={p.name}
+                    onClick={() => {
+                      addQuick(p.name, p.price, a.qty);
+                      setOrder({ ...order, ask: order.ask.filter((x) => x !== a), lines: [...order.lines, { ...p, qty: a.qty }] });
+                    }}
+                  >
+                    <bdi>{p.name}</bdi> <small>{money(p.price, "").trim()}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <div class="inv-two">
         <label class="inv-field">
           <span>{S.customer}</span>
-          <input class="inv-customer" type="text" maxLength={60} placeholder={S.customerPh} value={inv.customer} onInput={(e) => set({ customer: e.currentTarget.value })} />
+          <input class="inv-customer" type="text" maxLength={60} placeholder={S.customerPh} value={inv.customer} onInput={(e) => {
+              const v = e.currentTarget.value;
+              set({ customer: v });
+              setKnown(null);
+              setWho(isNew ? findCustomers(book.invoices, v) : []);
+            }}
+          />
         </label>
         <label class="inv-field">
           <span>{S.phone}</span>
           <input type="tel" inputMode="tel" dir="ltr" maxLength={20} placeholder="010…" value={inv.phone} onInput={(e) => set({ phone: e.currentTarget.value })} />
         </label>
       </div>
+
+      {who.length > 0 && (
+        <div class="inv-quick inv-known" role="group" aria-label={S.known}>
+          {who.map((c) => (
+            <button
+              type="button"
+              key={c.last.id}
+              onClick={() => {
+                set({ customer: c.name, phone: c.phone });
+                setKnown(c);
+                setWho([]);
+              }}
+            >
+              👤 <bdi>{c.name}</bdi> {c.phone && <small dir="ltr">…{c.phone.slice(-4)}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+      {known && !usableLines(inv.lines).length && (
+        <button
+          type="button"
+          class="inv-add"
+          onClick={() => {
+            set({ lines: known.last.lines.map((l) => ({ ...l, id: uid() })), shipping: known.last.shipping });
+            setKnown(null);
+          }}
+        >
+          ↻ {S.repeat}: <bdi>{known.last.lines.map((l) => l.name || S.paper.noName).join("، ").slice(0, 60)}</bdi>
+        </button>
+      )}
 
       <h3 class="inv-h">{S.items}</h3>
       {quick.length > 0 && (
@@ -382,7 +550,15 @@ function Form({ start, isNew, book, onBack, onDone }: { start: Invoice; isNew: b
       </button>
 
       <details class="inv-extras" open={!isNew && !!(inv.shipping || inv.discount || inv.paid)}>
-        <summary>{S.extras}</summary>
+        <summary>
+          {S.extras}
+          {inv.shipping > 0 && (
+            <small>
+              {" "}
+              · {S.shipping} {cash(inv.shipping)}
+            </small>
+          )}
+        </summary>
         <div class="inv-three">
           <Amount label={S.shipping} value={inv.shipping} onChange={(shipping) => set({ shipping })} />
           <Amount label={S.discount} value={inv.discount} onChange={(discount) => set({ discount })} />
@@ -410,6 +586,20 @@ function Form({ start, isNew, book, onBack, onDone }: { start: Invoice; isNew: b
   );
 }
 
+/** What the message said goes in; what it didn't say stays as it was. */
+function fill(inv: Invoice, o: Order): Invoice {
+  const names = new Set(o.lines.map((l) => l.name));
+  const kept = inv.lines.filter((l) => (l.name.trim() || l.price) && !names.has(l.name.trim()));
+  const lines = [...kept, ...o.lines.map((l) => ({ ...newLine(l.name, l.price), qty: l.qty }))];
+  return { ...inv, customer: o.customer || inv.customer, phone: o.phone || inv.phone, lines: lines.length ? lines : [newLine()] };
+}
+function foundText(o: Order): string {
+  const k = o.lines.length;
+  const list = [o.customer && S.foundName, o.phone && S.foundPhone, k && (k === 1 ? S.foundItem : t(S.foundItems, { n: k }))].filter(Boolean).join("، ");
+  if (!list) return o.ask.length ? "" : S.foundNothing;
+  return t(S.found, { list }) + (k || o.ask.length ? "" : ` ${S.foundNone}`);
+}
+
 function Bar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <div class="inv-bar">
@@ -422,7 +612,7 @@ function Bar({ title, onBack }: { title: string; onBack: () => void }) {
 }
 
 /* ============================== the invoice is ready ============================== */
-function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother, onDelete }: { inv: Invoice; book: Book; toolId: string; onBack: () => void; onChange: (i: Invoice) => void; onShop: (s: Shop) => void; onEdit: () => void; onAnother: () => void; onDelete: () => void }) {
+function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother, onRepeat, onDelete }: { inv: Invoice; book: Book; toolId: string; onBack: () => void; onChange: (i: Invoice) => void; onShop: (s: Shop) => void; onEdit: () => void; onAnother: () => void; onRepeat: () => void; onDelete: () => void }) {
   const plus = usePlus().active;
   const { shop } = book;
   // a Plus look on an expired subscription falls back to the classic one
@@ -566,6 +756,9 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
         + {S.another}
       </button>
       <div class="inv-minor">
+        <button type="button" onClick={onRepeat}>
+          ↻ {S.repeatBtn}
+        </button>
         <button type="button" onClick={onEdit}>
           ✏️ {S.edit}
         </button>
@@ -652,6 +845,8 @@ async function smallLogo(f: File): Promise<string> {
 }
 
 /* ============================== demo mode (screen recordings): fake shop, nothing is saved ============================== */
+const DEMO_MESSAGE = "مساء الخير، عايزة شنطة كروس\nوطرحتين شيفون لو سمحت 🌸\nمنة 01000000000";
+
 function demoBook(): Book {
   const now = Date.now();
   const make = (no: number, daysAgo: number, customer: string, lines: [string, number, number][], paid: number): Invoice => ({
@@ -659,31 +854,19 @@ function demoBook(): Book {
     lines: lines.map(([name, price, qty], i) => ({ id: String(i), name, price, qty })),
   });
   return {
-    shop: { name: "متجر نور", phone: "", pay: "noor@instapay" },
+    shop: { name: "متجر نور", phone: "", pay: "noor@instapay", shipping: 60 },
+    catalog: [
+      { name: "شنطة كروس", price: 420 },
+      { name: "طرحة شيفون", price: 150 },
+      { name: "محفظة جلد", price: 260 },
+    ],
     seq: 26,
     invoices: [make(26, 0, "سارة", [["شنطة كروس", 420, 1]], 480), make(25, 0, "كريم", [["محفظة جلد", 260, 2]], 200), make(24, 2, "ليلى", [["طرحة شيفون", 150, 3]], 510)],
   };
 }
 
 async function playDemo() {
-  const type = async (sel: string, text: string) => {
-    const el = document.querySelector<HTMLInputElement>(sel);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    for (let i = 1; i <= text.length; i++) {
-      el.value = text.slice(0, i);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      await wait(85);
-    }
-    await wait(250);
-  };
-  await tap(document.querySelector(".inv-new"));
-  await type(".inv-customer", "منة");
-  await tap(document.querySelector(".inv-quick button"), 400);
-  await tap(document.querySelector(".inv-add"), 400);
-  await type(".inv-line:last-child .inv-name", "طرحة شيفون");
-  await type(".inv-line:last-child .inv-price input", "150");
-  await tap(document.querySelector(".inv-line:last-child .inv-qty button:last-child"), 500);
+  await tap(document.querySelector(".inv-paste"), 2600); // the message lands and the invoice fills itself
   await tap(document.querySelector(".inv-go .btn"), 1600);
   document.querySelector(".inv-paper")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }

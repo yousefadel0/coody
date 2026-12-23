@@ -475,3 +475,92 @@
     margin-inline: auto;
   }
 }
+
+/* ---------- paste a message, price list, old customers ---------- */
+.inv-paste {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 12px 14px 14px;
+  border: 2px solid var(--gold);
+  border-radius: var(--r-lg);
+  background: var(--navy);
+  color: var(--gold-soft);
+  font: inherit;
+}
+.inv-paste b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 23px;
+}
+.inv-paste small {
+  font-weight: 600;
+  color: #d5d9e6;
+}
+.inv textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #8b8371;
+  border-radius: var(--r-sm);
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.8;
+  resize: vertical;
+}
+.inv-found {
+  display: grid;
+  gap: 8px;
+}
+.inv-found blockquote {
+  justify-self: start;
+  max-width: 92%;
+  max-height: 150px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: #dff3d8;
+  font-weight: 600;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.inv-found p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--ok-deep);
+}
+.inv-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.inv-known button {
+  background: #fff;
+}
+.inv-catalog p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+.inv-catalog summary em {
+  font-style: normal;
+  font-size: var(--fs-sm);
+  color: var(--ok-deep);
+}
+.inv-catalog summary small {
+  display: block;
+  font-weight: 600;
+  color: var(--muted);
+}
+.inv-bad {
+  color: var(--red);
+  font-weight: 700;
+}
+.inv-extras summary small {
+  font-weight: 700;
+  color: var(--ok-deep);
+}

@@ -109,3 +109,43 @@ test("home: the invoice card leads to the tool", async ({ page }) => {
   await page.locator(".feature").click();
   await expect(page).toHaveURL(/\/t\/invoice$/);
 });
+
+test("invoice: price list once, then a pasted message fills the invoice; the old customer comes back", async ({ page }) => {
+  // no clipboard permission (like Instagram's browser): the paste box opens instead
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { readText: () => Promise.reject(new Error("no")) } }));
+  await page.goto("/t/invoice");
+  await page.locator(".inv-catalog summary").click();
+  await page.locator(".inv-catalog textarea").fill("شنطة كروس 420\nشنطة ضهر 550\nطرحة شيفون ١٥٠");
+  await page.getByLabel("الشحن المعتاد").fill("60");
+  await page.getByRole("button", { name: /احفظ القايمة/ }).click();
+
+  await page.locator(".inv-paste").click();
+  await page.locator(".inv-box textarea").fill("مساء الخير عايزة شنطة وطرحتين\nمنة 01012345678");
+  await page.getByRole("button", { name: "املى الفاتورة" }).click();
+  await expect(page.locator(".inv-customer")).toHaveValue("منة");
+  await expect(page.locator('input[type="tel"]').first()).toHaveValue("01012345678");
+  await expect(page.locator(".inv-go b")).toContainText("360"); // two scarves + delivery
+  await page.locator(".inv-ask button", { hasText: "ضهر" }).click(); // two kinds of bag: it asks
+  await expect(page.locator(".inv-go b")).toContainText("910");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(wide).toBeLessThanOrEqual(0);
+  await page.locator(".inv-shop input").fill("متجر نور");
+  await page.getByRole("button", { name: "اعمل الفاتورة" }).click();
+  await expect(page.locator(".inv-paper img")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "فاتورة جديدة" }).click();
+  await page.locator(".inv-customer").fill("من");
+  await page.locator(".inv-known button").click();
+  await expect(page.locator('input[type="tel"]').first()).toHaveValue("01012345678");
+  await page.getByRole("button", { name: /نفس طلبه/ }).click();
+  await expect(page.locator(".inv-go b")).toContainText("910");
+});
+
+test("invoice: one tap pastes straight from the clipboard", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { readText: () => Promise.resolve("كريم 01112345678") } }));
+  await page.goto("/t/invoice");
+  await page.locator(".inv-paste").click();
+  await expect(page.locator(".inv-customer")).toHaveValue("كريم");
+  await expect(page.locator(".inv-found")).toContainText("ملقيناش صنف"); // honest about what it didn't find
+});

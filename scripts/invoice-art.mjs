@@ -44,6 +44,7 @@ body{direction:rtl;font-family:Cairo;color:#fbf6ea;background:#0e1422;overflow:h
 .gold .pill{background:#141b2d;color:#f7d27a}
 .note{position:absolute;width:470px;padding:40px 34px;background:#f6eedc;color:#3a332b;font:600 40px/1.9 Cairo;transform:rotate(7deg);box-shadow:0 30px 50px -10px rgba(0,0,0,.7)}
 .note s{color:#8e241f;text-decoration-thickness:5px}
+.chat{position:absolute;padding:26px 40px 32px;border-radius:12px 44px 44px 44px;background:#dff3d8;color:#1e1b18;font:700 46px/1.7 Cairo;box-shadow:0 30px 50px -14px rgba(0,0,0,.7)}
 .badge{position:absolute;padding:2px 26px 10px;border:5px solid #f7d27a;color:#f7d27a;font:400 46px/1.3 Lalezar;transform:rotate(-8deg)}
 .wm{position:absolute}
 .count{position:absolute;font:400 300px/1 Lalezar;color:#f7d27a;direction:ltr}
@@ -67,10 +68,11 @@ const cover = frame("", `
   <div class="badge" style="right:120px;top:210px">حلقة 17</div>${wm("width:210px;left:110px;top:150px")}`);
 
 const frames = [
-  frame("red", `<div class="t" style="top:250px">لسه بتبعت<br>الحساب كده؟</div>
+  frame("red", `<div class="t" style="top:250px">الفاتورة<br>تطلع لوحدها؟!</div>
     <div class="note" style="left:130px;top:680px">شنطة 420<br>طرحه ×2 .. 300<br><s>شحن 50</s> 60<br>يبقى كام؟ 🤔</div>
     <img class="h" src="${host("shocked")}" style="width:820px;right:-60px;top:950px">`),
-  frame("", `<div class="t" style="top:260px;font-size:100px">اسم · صنف · سعر</div><div class="count" style="left:0;right:0;text-align:center;top:480px">0:20</div>
+  frame("", `<div class="t" style="top:200px;font-size:110px">الصق <span class="g">رسالة الزبون</span></div>
+    <div class="chat" style="right:110px;top:400px">عايزة شنطة كروس<br>وطرحتين شيفون لو سمحت 🌸<br>منة 01000000000</div>
     <div class="phone" style="left:120px;top:850px;transform:rotate(-4deg)"><img src="SHOT"></div>
     <img class="h" src="${host("pointing")}" style="width:560px;right:-10px;top:1220px">`),
   frame("", `${paper("left:260px;top:560px;transform:scale(1.45);transform-origin:top center")}<div class="t" style="top:240px">بُص بقى <span class="g">الشياكة</span></div>
@@ -83,7 +85,7 @@ const frames = [
   frame("", `${wm("width:460px;left:310px;top:230px")}<div class="t" style="top:640px;font-size:96px">اكتب <span class="g">«فاتورة»</span><br>في الكومنت</div>
     <div class="pill" style="top:930px">15 فاتورة ببلاش كل شهر</div><img class="h" src="${host("wink")}" style="width:780px;left:150px;top:1080px">`),
 ];
-const labels = ["1. الهوك", "2. العدّاد", "3. الكشف", "4. الدفتر", "5. الختم", "6. النهاية"];
+const labels = ["1. الهوك", "2. اللصق", "3. الكشف", "4. الدفتر", "5. الختم", "6. النهاية"];
 
 const og = `<div class="f" style="width:1200px;height:630px"><div class="rays"></div>
   <div class="t" style="right:60px;left:520px;top:120px;font-size:104px;text-align:right">فاتورة<br><span class="g">في 20 ثانية</span></div>
@@ -105,10 +107,9 @@ const app = process.argv[2] ?? "http://localhost:5173";
 const phone = await browser.newPage({ viewport: { width: 390, height: 660 }, deviceScaleFactor: 2 });
 await phone.addInitScript(() => localStorage.setItem("coody.intro.v1", "1"));
 await phone.goto(`${app}/t/invoice?demo=1`);
-await phone.locator(".inv-new").click();
-await phone.locator(".inv-customer").fill("منة");
-await phone.locator(".inv-quick button").first().click();
-await phone.locator(".inv-bar").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 175));
+await phone.locator(".inv-paste").click(); // the demo message fills the form
+await phone.locator(".inv-found").waitFor();
+await phone.locator(".inv-bar").evaluate(() => window.scrollTo(0, document.querySelector(".inv-customer").getBoundingClientRect().top + scrollY - 60));
 await phone.waitForTimeout(500);
 await phone.screenshot({ path: `${TMP}/form.png` });
 await phone.close();

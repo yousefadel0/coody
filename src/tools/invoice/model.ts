@@ -7,6 +7,12 @@ export interface Shop {
   pay: string;
   /** small data-URL image (Plus) */
   logo?: string;
+  /** the usual delivery price: new invoices start with it */
+  shipping?: number;
+}
+export interface Product {
+  name: string;
+  price: number;
 }
 export interface Line {
   id: string;
@@ -32,6 +38,7 @@ export interface Book {
   shop: Shop;
   seq: number; // last invoice number used (never reused, even after a delete)
   invoices: Invoice[]; // newest first
+  catalog: Product[]; // the shop's own price list
 }
 export interface Totals {
   sub: number;
@@ -42,7 +49,7 @@ export interface Totals {
   due: number;
 }
 
-export const emptyBook = (): Book => ({ shop: { name: "", phone: "", pay: "" }, seq: 0, invoices: [] });
+export const emptyBook = (): Book => ({ shop: { name: "", phone: "", pay: "" }, seq: 0, invoices: [], catalog: [] });
 
 const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const pos = (n: unknown, max = 1e9) => (typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0);
@@ -89,6 +96,14 @@ export function quickItems(list: Invoice[], max = 6): { name: string; price: num
     .sort((a, b) => b[1].n - a[1].n)
     .slice(0, max)
     .map(([name, { price }]) => ({ name, price }));
+}
+
+/** Everything the shop sells: best sellers first, at the price list's price; then the rest of the list. */
+export function products(book: Book, max = 400): Product[] {
+  const price = new Map(book.catalog.map((p) => [p.name, p.price]));
+  const sold = quickItems(book.invoices, 100).map((p) => ({ name: p.name, price: price.get(p.name) ?? p.price }));
+  const have = new Set(sold.map((p) => p.name));
+  return [...sold, ...book.catalog.filter((p) => !have.has(p.name))].slice(0, max);
 }
 
 /** "٠١٠١٢٣٤٥٦٧٨" / "+20 101 234 5678" → "201012345678" for wa.me. "" when it isn't a phone number. */
@@ -139,9 +154,13 @@ export function parseBook(text: string): Book | null {
     const logo = typeof s.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(s.logo) && s.logo.length < 400_000 ? s.logo : undefined;
     const invoices = o.invoices.map(cleanInvoice).filter((x): x is Invoice => !!x);
     return {
-      shop: { name: str(s.name, 40), phone: str(s.phone, 25), pay: str(s.pay, 60), ...(logo ? { logo } : {}) },
+      shop: { name: str(s.name, 40), phone: str(s.phone, 25), pay: str(s.pay, 60), ...(logo ? { logo } : {}), ...(pos(s.shipping) ? { shipping: pos(s.shipping) } : {}) },
       seq: Math.max(Math.floor(pos(o.seq, 1e7)), ...invoices.map((i) => i.no), 0),
       invoices,
+      catalog: (Array.isArray(o.catalog) ? o.catalog : [])
+        .slice(0, 300)
+        .map((p) => ({ name: str(obj(p).name, 80), price: pos(obj(p).price) }))
+        .filter((p) => p.name && p.price > 0),
     };
   } catch {
     return null;
@@ -154,6 +173,7 @@ export function mergeBooks(here: Book, backup: Book): Book {
   return {
     shop: here.shop.name ? here.shop : backup.shop,
     seq: Math.max(here.seq, backup.seq),
+    catalog: [...here.catalog, ...backup.catalog.filter((p) => !here.catalog.some((h) => h.name === p.name))],
     invoices: [...here.invoices, ...backup.invoices.filter((i) => !ids.has(i.id))].sort((a, b) => b.at - a.at),
   };
 }
