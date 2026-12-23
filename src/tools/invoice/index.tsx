@@ -14,8 +14,8 @@ import { isDemo, tap } from "../../lib/demo";
 import { gateMonthly, gatePerk, monthLeft, recordMonthUse, usePlus } from "../../plus/state";
 import { money, parseAmount } from "../split/calc";
 import { renderInvoice } from "./draw";
-import { cleanId, newKey, okId, publishShop, removeShop, SHOP_MAX, shopHash } from "./shoplink";
-import { findCustomers, parseCatalog, parseOrder, type Customer, type Order } from "./order";
+import { cleanId, newKey, okId, photoUrl, publishShop, removeShop, SHOP_MAX, shopHash, uploadPhoto } from "./shoplink";
+import { findCustomers, norm, parseCatalog, parseOrder, type Customer, type Order } from "./order";
 import { dashboard, emptyBook, invoiceNo, isOpen, lineTotal, mergeBooks, parseBook, products, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type Status, type ThemeId } from "./model";
 
 const S = ar.invoice;
@@ -156,6 +156,25 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
         </div>
       )}
 
+      {d.count < 5 && !(book.catalog.length && book.shop.link && d.count) && (
+        <ol class="inv-start" aria-label={S.steps}>
+          {(
+            [
+              [S.step1, !!book.catalog.length, () => reveal(".inv-catalog")],
+              [S.step2, !!book.shop.link, () => reveal(book.catalog.length ? ".inv-mini" : ".inv-catalog")],
+              [S.step3, d.count > 0, onPaste],
+            ] as const
+          ).map(([label, done, go], i) => (
+            <li key={label} class={done ? "is-done" : ""}>
+              <button type="button" onClick={go}>
+                <i>{done ? "✓" : i + 1}</i>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
       <button class="btn btn--giant btn--shine inv-new" onClick={onNew}>
         + {S.create}
       </button>
@@ -163,6 +182,8 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
         <b>📋 {S.paste}</b>
         <small>{S.pasteSub}</small>
       </button>
+      <MiniShop book={book} demo={demo} toolId={toolId} onBook={onBook} />
+      <Catalog key={book.catalog.length} book={book} onBook={onBook} />
       {!demo && left <= 5 && <p class="inv-left">{t(S.left, { n: left })}</p>}
 
       {d.count === 0 ? (
@@ -214,12 +235,18 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
           )}
         </>
       )}
-      <MiniShop book={book} demo={demo} toolId={toolId} onBook={onBook} />
-      <Catalog key={book.catalog.length} book={book} onBook={onBook} />
       <Backup book={book} demo={demo} onBook={onBook} />
       <p class="inv-legal">{S.legal}</p>
     </>
   );
+}
+
+/** Opens a panel and brings it into view. */
+function reveal(sel: string) {
+  const el = document.querySelector<HTMLDetailsElement>(sel);
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 /** The seller's side of the mini shop: publish once, share one short link, and prices follow by themselves. */
@@ -234,9 +261,15 @@ function MiniShop({ book, demo, toolId, onBook }: { book: Book; demo: boolean; t
   const hash = useMemo(() => shopHash(shop, book.catalog), [shop, book.catalog]);
   const latest = useRef(book);
   latest.current = book;
+  const queue = useRef<Promise<unknown>>(Promise.resolve()); // one update at a time, so an older one never lands last
   const url = `${location.origin}/s/${link?.id ?? ""}`;
 
-  const send = async (to: Shop, l: { id: string; key: string }) => {
+  const send = (to: Shop, l: { id: string; key: string }) => {
+    const run = queue.current.then(() => sendNow(to, l));
+    queue.current = run;
+    return run;
+  };
+  const sendNow = async (to: Shop, l: { id: string; key: string }) => {
     const now = shopHash(to, latest.current.catalog);
     setBusy(true);
     setFailed(false);
@@ -314,6 +347,7 @@ function MiniShop({ book, demo, toolId, onBook }: { book: Book; demo: boolean; t
               {M.look}
             </a>
           </div>
+          {!demo && <Photos book={book} link={link} onPhoto={(name, photo) => onBook({ ...latest.current, catalog: latest.current.catalog.map((p) => (p.name === name ? { ...p, photo } : p)) })} />}
           <p>{M.panelSub}</p>
           {book.catalog.length > SHOP_MAX && <p class="inv-bad">{t(M.tooMany, { n: SHOP_MAX })}</p>}
           <button type="button" class="link-btn" disabled={busy} onClick={close}>
@@ -367,6 +401,67 @@ function MiniShop({ book, demo, toolId, onBook }: { book: Book; demo: boolean; t
   );
 }
 
+function Photos({ book, link, onPhoto }: { book: Book; link: { id: string; key: string }; onPhoto: (name: string, photo: string) => void }) {
+  const [busy, setBusy] = useState<string[]>([]);
+  const pick = async (name: string, f: File) => {
+    setBusy((b) => [...b, name]);
+    try {
+      const res = await uploadPhoto(link.id, link.key, await squarePhoto(f));
+      if (typeof res === "object") onPhoto(name, res.photo);
+      else toast(res === "limit" ? M.photoLimit : M.photoFail, 6000);
+    } catch {
+      toast(M.photoBad, 6000);
+    }
+    setBusy((b) => b.filter((x) => x !== name));
+  };
+  return (
+    <div class="inv-photos">
+      <h3 class="inv-h">📸 {M.photos}</h3>
+      <p>{M.photosSub}</p>
+      <div>
+        {book.catalog.slice(0, SHOP_MAX).map((p) => (
+          <label key={p.name} class={busy.includes(p.name) ? "is-busy" : ""}>
+            <span>{p.photo ? <img src={photoUrl(link.id, p.photo)} alt="" loading="lazy" /> : "+"}</span>
+            <bdi>{p.name}</bdi>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="sr-only"
+              aria-label={t(M.photoAdd, { name: p.name })}
+              disabled={busy.includes(p.name)}
+              onChange={(e) => {
+                const el = e.currentTarget;
+                const f = el.files?.[0];
+                if (f) void pick(p.name, f);
+                el.value = "";
+              }}
+            />
+          </label>
+        ))}
+      </div>
+      <p>💡 {M.photosTip}</p>
+    </div>
+  );
+}
+
+/** Middle square, 560px, about 50 KB: sharp on a phone and quick on a slow line. */
+async function squarePhoto(f: File): Promise<Blob> {
+  const bmp = await createImageBitmap(f);
+  const side = Math.min(bmp.width, bmp.height);
+  const cv = document.createElement("canvas");
+  for (const [px, q] of [[560, 0.84], [560, 0.7], [560, 0.55], [440, 0.6], [360, 0.5]] as const) {
+    cv.width = cv.height = px;
+    const c = cv.getContext("2d")!;
+    c.fillStyle = "#fff"; // see-through PNGs would turn black
+    c.fillRect(0, 0, px, px);
+    c.imageSmoothingQuality = "high";
+    c.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, px, px);
+    const out = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", q));
+    if (out && out.size <= 55_000) return out;
+  }
+  throw new Error("photo");
+}
+
 /** The price list: a plain text box, because typing or pasting lines beats filling a table on a phone. */
 function Catalog({ book, onBook }: { book: Book; onBook: (b: Book) => boolean }) {
   const all = products(book);
@@ -391,7 +486,13 @@ function Catalog({ book, onBook }: { book: Book; onBook: (b: Book) => boolean })
           const shop = { ...book.shop };
           if (ship > 0) shop.shipping = ship;
           else delete shop.shipping;
-          if (!onBook({ ...book, shop, catalog: items })) return;
+          // photos stay with their product; a renamed one keeps its photo when the list has the same length
+          const old = new Map(book.catalog.map((p) => [norm(p.name), p.photo]));
+          const catalog = items.map((p, i) => {
+            const photo = old.has(norm(p.name)) ? old.get(norm(p.name)) : items.length === book.catalog.length && !items.some((x) => norm(x.name) === norm(book.catalog[i].name)) ? book.catalog[i].photo : undefined;
+            return photo ? { ...p, photo } : p;
+          });
+          if (!onBook({ ...book, shop, catalog })) return;
           toast(S.catalogSaved);
           setOpen(false);
         }}

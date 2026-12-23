@@ -571,3 +571,33 @@
     transform: translateY(6px) scale(0.8);
   }
 }
+
+/* a new version is ready while the page is open */
+.fresh {
+  position: fixed;
+  z-index: 95;
+  inset-inline: 0;
+  top: calc(10px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  background: var(--navy);
+  color: var(--paper);
+  border: 2px solid var(--sun);
+  border-radius: var(--r-md);
+  font-weight: 700;
+}
+.fresh button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--sun);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 800;
+}

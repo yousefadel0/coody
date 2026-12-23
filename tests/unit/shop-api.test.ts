@@ -36,10 +36,29 @@ describe("shop api", () => {
     expect((await PUT(send("PUT", { id: "admin", key: KEY, shop }))).status).toBe(403);
     expect((await PUT(send("PUT", { id: "noor", key: KEY, shop: { ...shop, phone: "javascript:" } }))).status).toBe(400);
     expect((await PUT(send("PUT", "null"))).status).toBe(400);
-    expect((await PUT(send("PUT", "x".repeat(40_000)))).status).toBe(413);
+    expect((await PUT(send("PUT", "x".repeat(100_000)))).status).toBe(413);
     let last = 0;
     for (let i = 0; i < 45; i++) last = (await PUT(send("PUT", { id: "noor", key: KEY, shop }, "9.9.9.9"))).status;
     expect(last).toBe(429);
+  });
+  it("photos: only the owner adds them, only real JPEGs, and they go when the shop stops showing them", async () => {
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(500, 7)]).toString("base64");
+    const put = (photo: unknown, key = KEY) => PUT(send("PUT", { id: "noor", key, photo }));
+    expect((await put(jpg)).status).toBe(403); // no shop yet
+    await PUT(send("PUT", { id: "noor", key: KEY, shop }));
+    expect((await put(jpg, OTHER)).status).toBe(403);
+    for (const bad of [Buffer.from("<svg onload=1>").toString("base64"), "%%%", 5, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(65_000)]).toString("base64")]) expect((await put(bad)).status).toBe(400);
+    const { photo } = await (await put(jpg)).json();
+    const see = () => GET(new Request(`https://x/api/shop?id=noor&photo=${photo}`));
+    const r = await see();
+    expect(r.headers.get("content-type")).toBe("image/jpeg");
+    expect(Buffer.from(await r.arrayBuffer()).toString("base64")).toBe(jpg);
+    await PUT(send("PUT", { id: "noor", key: KEY, shop: { ...shop, items: [{ ...shop.items[0], photo }] } }));
+    expect((await (await get("noor")).json()).items[0].photo).toBe(photo);
+    await PUT(send("PUT", { id: "noor", key: KEY, shop })); // uploaded a moment ago: kept
+    expect((await see()).status).toBe(200);
+    await DELETE(send("DELETE", { id: "noor", key: KEY }));
+    expect((await see()).status).toBe(404);
   });
   it("says it's unavailable when storage isn't connected", async () => {
     kv.restore();

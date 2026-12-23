@@ -12,6 +12,7 @@ import { Tour, TOUR_KEY } from "./duo/Tour";
 import { PlusSheet, handleUnlockLink } from "./plus/PlusSheet";
 import { freeLeft, isMetered, isPlus } from "./plus/state";
 import { hostLines } from "./strings/host-lines.ar";
+import { ar } from "./strings/ar";
 import { lazy, Suspense } from "preact/compat";
 
 // the admin page is a separate chunk: it never loads for normal visitors
@@ -44,6 +45,7 @@ export function App() {
   const path = useRoute();
   const [intro, setIntro] = useState(shouldPlayIntro);
   const [tour, setTour] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const msg = useToast();
 
   useEffect(() => {
@@ -55,6 +57,7 @@ export function App() {
       if (isMetered(tool) && !isPlus() && freeLeft(tool) === 0) setTimeout(() => duo.dialogue(hostLines.plus.last), 7000);
     };
     addEventListener("coody:used", used);
+    addEventListener("coody:new-version", () => setFresh(true));
     const replay = () => {
       if (location.pathname !== "/") return navigate("/"), setTimeout(() => setTour(true), 600);
       setTour(true);
@@ -115,6 +118,14 @@ export function App() {
       {!intro && <DuoCorner />}
       {tour && isHome && <Tour onDone={() => setTour(false)} />}
       <PlusSheet />
+      {fresh && (
+        <div class="fresh" role="status">
+          {ar.update.text}
+          <button type="button" onClick={() => location.reload()}>
+            {ar.update.go}
+          </button>
+        </div>
+      )}
       {msg && (
         <div class="toast" role="status" key={msg}>
           {msg}

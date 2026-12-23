@@ -15,7 +15,10 @@ export interface Shop {
 export interface Product {
   name: string;
   price: number;
+  /** the id of its photo on the shop page */
+  photo?: string;
 }
+export const PHOTO_ID = /^[a-f0-9]{16}$/;
 export interface Line {
   id: string;
   name: string;
@@ -115,7 +118,7 @@ export function products(book: Book, max = 400): Product[] {
   const price = new Map(book.catalog.map((p) => [p.name, p.price]));
   const sold = quickItems(book.invoices, 100).map((p) => ({ name: p.name, price: price.get(p.name) ?? p.price }));
   const have = new Set(sold.map((p) => p.name));
-  return [...sold, ...book.catalog.filter((p) => !have.has(p.name))].slice(0, max);
+  return [...sold, ...book.catalog.filter((p) => !have.has(p.name)).map(({ name, price }) => ({ name, price }))].slice(0, max);
 }
 
 /** "٠١٠١٢٣٤٥٦٧٨" / "+20 101 234 5678" → "201012345678" for wa.me. "" when it isn't a phone number. */
@@ -176,7 +179,7 @@ export function parseBook(text: string): Book | null {
       invoices,
       catalog: (Array.isArray(o.catalog) ? o.catalog : [])
         .slice(0, 300)
-        .map((p) => ({ name: str(obj(p).name, 80), price: pos(obj(p).price) }))
+        .map((p): Product => ({ name: str(obj(p).name, 80), price: pos(obj(p).price), ...(PHOTO_ID.test(str(obj(p).photo, 20)) ? { photo: str(obj(p).photo, 20) } : {}) }))
         .filter((p) => p.name && p.price > 0),
     };
   } catch {

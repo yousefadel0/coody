@@ -7,7 +7,7 @@ import { toast, useToast } from "../lib/toast";
 import { money } from "../tools/split/calc";
 import { PLUS } from "../plus/config";
 import { waPhone } from "../tools/invoice/model";
-import { fetchShop, orderText, readShop, type Buyer, type PublicShop } from "../tools/invoice/shoplink";
+import { fetchShop, orderText, photoUrl, readShop, type Buyer, type PublicShop } from "../tools/invoice/shoplink";
 
 const S = ar.shop;
 const cash = (n: number) => money(n, S.sym);
@@ -97,11 +97,19 @@ export default function ShopPage({ id }: { id: string }) {
         <p>{S.hello}</p>
       </header>
 
-      <ul class="shop-items">
+      <ul class={`shop-items ${shop.items.some((p) => p.photo) ? "has-photos" : ""}`}>
         {shop.items.map((p, i) => {
           const q = cart[i] ?? 0;
           return (
             <li key={i} class={q ? "is-in" : ""}>
+              {shop.items.some((x) => x.photo) &&
+                (p.photo ? (
+                  <img src={photoUrl(id, p.photo)} alt={p.name} width={560} height={560} loading={i < 4 ? "eager" : "lazy"} />
+                ) : (
+                  <i class="shop-nopic" aria-hidden="true">
+                    {p.name.trim().charAt(0)}
+                  </i>
+                ))}
               <span>
                 <b>
                   <bdi>{p.name}</bdi>

@@ -26,8 +26,17 @@ render(<App />, document.getElementById("app")!);
 // new Coody now instead of on your next visit. Never on /admin, never twice in one session.
 if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (performance.now() > 30_000 || location.pathname.startsWith("/admin") || sessionStorage.getItem("coody.swReload")) return;
+    // already in the middle of something: offer it instead (a seller with the page open all day would never see it)
+    if (performance.now() > 30_000 || sessionStorage.getItem("coody.swReload")) return void window.dispatchEvent(new Event("coody:new-version"));
+    if (location.pathname.startsWith("/admin")) return;
     sessionStorage.setItem("coody.swReload", "1");
     location.reload();
+  });
+  // coming back to a page left open: look for a new version (at most every 20 minutes)
+  let looked = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || Date.now() - looked < 20 * 60_000) return;
+    looked = Date.now();
+    navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
   });
 }

@@ -11,7 +11,7 @@ async function withShopApi(...ctxs: BrowserContext[]) {
       const r = route.request();
       const run = { GET, PUT, DELETE }[r.method() as "GET"];
       const res = await run(new Request(r.url(), { method: r.method(), body: r.postData() ?? undefined }));
-      await route.fulfill({ status: res.status, contentType: "application/json", body: await res.text() });
+      await route.fulfill({ status: res.status, contentType: res.headers.get("content-type") ?? "", body: Buffer.from(await res.arrayBuffer()) });
     });
 }
 
@@ -264,13 +264,28 @@ test("mini shop: seller's link -> customer orders -> pasted order becomes a foll
   expect(await c.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(sentOut).toEqual([]);
 
-  // a new price reaches the same link by itself
+  // a product photo: picked on the seller's phone, squared, and shown to the customer
+  const big = await page.evaluate(() => {
+    const cv = Object.assign(document.createElement("canvas"), { width: 1600, height: 900 });
+    const g = cv.getContext("2d")!;
+    for (let i = 0; i < 4000; i++) (g.fillStyle = `hsl(${(i * 37) % 360} 70% 50%)`), g.fillRect((i * 97) % 1600, (i * 61) % 900, 40, 40);
+    return cv.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByLabel("صورة شنطة كروس").setInputFiles({ name: "bag.png", mimeType: "image/png", buffer: Buffer.from(big, "base64") });
+  await expect(page.locator(".inv-photos img")).toHaveCount(1);
+  await expect.poll(() => kv.db.get("preview:shop:noor-store") ?? "").toContain('"photo"');
+  await page.getByLabel("صورة طرحة شيفون").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+  await expect(page.locator(".toast")).toContainText("ما اتفتحتش");
+
+  // a new price reaches the same link by itself, and the photo stays
   await page.locator(".inv-catalog summary").click();
   await page.locator(".inv-catalog textarea").fill("شنطة كروس 420\nطرحة شيفون 150\nمحفظة 260");
   await page.getByRole("button", { name: /احفظ القايمة/ }).click();
   await expect.poll(() => kv.db.get("preview:shop:noor-store") ?? "").toContain("محفظة");
   await c.reload();
   await expect(c.locator(".shop-items li")).toHaveCount(3);
+  await expect.poll(() => c.locator(".shop-items img").evaluateAll((all) => all.map((i) => [(i as HTMLImageElement).naturalWidth, (i as HTMLImageElement).naturalWidth === (i as HTMLImageElement).naturalHeight]))).toEqual([[expect.any(Number), true]]);
+  expect(await c.locator(".shop-items img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(300);
   await ctx.close();
 
   // the seller pastes it

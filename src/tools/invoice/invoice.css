@@ -726,3 +726,93 @@ details.inv-panel > .btn {
   color: var(--gold-soft);
   font-size: 1.25em;
 }
+
+/* ---------- first steps, product photos ---------- */
+.inv-start {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.inv-start button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 6px;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-lg);
+  background: #fff;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.5;
+}
+.inv-start i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--gold-soft);
+  font-style: normal;
+}
+.inv-start .is-done i {
+  background: var(--ok-deep);
+  color: #fff;
+}
+.inv-photos > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.inv-photos label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  cursor: pointer;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.inv-photos label > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px dashed var(--gold);
+  border-radius: 14px;
+  background: #fbf6ea;
+  font-size: 34px;
+  color: var(--navy);
+}
+.inv-photos label:has(img) > span {
+  border-style: solid;
+}
+.inv-photos label:focus-within > span {
+  outline: 3px solid var(--gold);
+}
+.inv-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inv-photos bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-photos .is-busy > span {
+  animation: inv-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes inv-wait {
+  to {
+    opacity: 0.35;
+  }
+}

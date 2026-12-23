@@ -2,7 +2,7 @@
 // api/shop.ts under a short name, so the link is readable and stays the same when prices change.
 // readShop/shopHash pack the same data into text: used to notice changes, and to open first-version links (/s#…).
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
-import { waPhone, type Product, type Shop } from "./model";
+import { PHOTO_ID, waPhone, type Product, type Shop } from "./model";
 
 export const SHOP_MAX = 60; // the same limit as api/shop.ts
 
@@ -35,6 +35,20 @@ async function call(method: string, body: object): Promise<"ok" | "taken" | "fai
   }
 }
 export const publishShop = (id: string, key: string, hash: string) => call("PUT", { id, key, shop: readShop(hash) });
+/** The photo's id, or why it didn't go. */
+export async function uploadPhoto(id: string, key: string, jpeg: Blob): Promise<{ photo: string } | "limit" | "failed"> {
+  try {
+    const b = new Uint8Array(await jpeg.arrayBuffer());
+    const photo = btoa(Array.from(b, (c) => String.fromCharCode(c)).join(""));
+    const r = await fetch("/api/shop", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, key, photo }) });
+    if (r.status === 429 || r.status === 409) return "limit";
+    return r.ok ? ((await r.json()) as { photo: string }) : "failed";
+  } catch {
+    return "failed";
+  }
+}
+export const photoUrl = (id: string, photo: string) => `/api/shop?id=${id}&photo=${photo}`;
+
 export const removeShop = (id: string, key: string) => call("DELETE", { id, key });
 
 /** null: no such shop. "failed": no connection, worth another try. */
@@ -57,7 +71,7 @@ const flat = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, 
 export function shopHash(shop: Shop, catalog: Product[]): string {
   const phone = waPhone(shop.phone);
   if (!shop.name.trim() || !phone || !catalog.length) return "";
-  const data = [1, shop.name.trim(), phone, shop.shipping ?? 0, catalog.slice(0, SHOP_MAX).map((p) => [p.name, p.price])];
+  const data = [1, shop.name.trim(), phone, shop.shipping ?? 0, catalog.slice(0, SHOP_MAX).map((p) => (p.photo ? [p.name, p.price, p.photo] : [p.name, p.price]))];
   return toUrl(deflateSync(strToU8(JSON.stringify(data)), { level: 9 }));
 }
 
@@ -72,7 +86,7 @@ export function readShop(hash: string): PublicShop | null {
     const list: Product[] = [];
     for (const x of items.slice(0, SHOP_MAX) as unknown[]) {
       if (!Array.isArray(x) || typeof x[0] !== "string" || !x[0].trim() || !ok(x[1]) || !x[1]) continue;
-      list.push({ name: flat(x[0], 80), price: x[1] });
+      list.push({ name: flat(x[0], 80), price: x[1], ...(typeof x[2] === "string" && PHOTO_ID.test(x[2]) ? { photo: x[2] } : {}) });
     }
     const wa = waPhone(`+${phone.replace(/\D/g, "")}`);
     if (!name.trim() || !wa || !list.length) return null;
