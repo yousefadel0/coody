@@ -25,8 +25,8 @@ export function initAnalytics() {
   // Umami Cloud (EU), cookie-free counts only. The website ID is public (it sits in every page anyway).
   const id = (import.meta.env.VITE_UMAMI_ID as string | undefined) || "dbd63a87-c366-480b-babe-f3c7c02e6cc3";
   // only the live site counts (not localhost, tests or previews), never the page that holds the admin key,
-  // and never a customer's shop page: its link carries the seller's number
-  if (!id || location.host !== new URL(__SITE__).host || location.pathname.startsWith("/admin") || /^\/s\/?$/.test(location.pathname)) return;
+  // and never a customer's shop page: it belongs to the seller
+  if (!id || location.host !== new URL(__SITE__).host || location.pathname.startsWith("/admin") || /^\/s(\/|$)/.test(location.pathname)) return;
   const s = document.createElement("script");
   s.defer = true;
   s.src = (import.meta.env.VITE_UMAMI_SRC as string | undefined) || "https://cloud.umami.is/script.js";

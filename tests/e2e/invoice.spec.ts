@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import type { BrowserContext } from "@playwright/test";
+import { DELETE, GET, PUT } from "../../api/shop";
+import { fakeRedis } from "../fake-redis";
+
+/** The real api/shop.ts on a pretend database (vite preview has no functions). */
+async function withShopApi(...ctxs: BrowserContext[]) {
+  for (const c of ctxs)
+    await c.route("**/api/shop*", async (route) => {
+      const r = route.request();
+      const run = { GET, PUT, DELETE }[r.method() as "GET"];
+      const res = await run(new Request(r.url(), { method: r.method(), body: r.postData() ?? undefined }));
+      await route.fulfill({ status: res.status, contentType: "application/json", body: await res.text() });
+    });
+}
 
 test.beforeEach(async ({ page }) => {
   page.setDefaultTimeout(15_000);
@@ -213,15 +227,19 @@ test("mini shop: seller's link -> customer orders -> pasted order becomes a foll
     if (!localStorage.getItem("coody.invoices.v1")) localStorage.setItem("coody.invoices.v1", JSON.stringify({ shop: { name: "", phone: "", pay: "", shipping: 60 }, seq: 0, invoices: [], catalog: [{ name: "شنطة كروس", price: 420 }, { name: "طرحة شيفون", price: 150 }] }));
     Object.defineProperty(navigator, "clipboard", { value: { readText: () => Promise.resolve((window as unknown as { clip?: string }).clip ?? "") } });
   });
+  const kv = fakeRedis();
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, serviceWorkers: "block" });
+  await withShopApi(page.context(), ctx);
   await page.goto("/t/invoice");
   await page.locator(".inv-mini summary").click();
   await page.locator(".inv-mini input").first().fill("متجر نور");
   await page.locator('.inv-mini input[type="tel"]').fill("01012345678");
+  await page.getByLabel(/اسم اللينك/).fill("Noor متجر Store");
   await page.getByRole("button", { name: "اعمل لينك محلي" }).click();
+  await expect(page.locator(".inv-url")).toHaveText("localhost:4173/s/noor-store");
   const url = (await page.getByRole("link", { name: "شوفه زي الزبون" }).getAttribute("href"))!;
 
   // the customer, on another phone
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const c = await ctx.newPage();
   c.setDefaultTimeout(15_000);
   const sentOut: string[] = [];
@@ -245,6 +263,14 @@ test("mini shop: seller's link -> customer orders -> pasted order becomes a foll
   expect(wa.pathname).toBe("/201012345678");
   expect(await c.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(sentOut).toEqual([]);
+
+  // a new price reaches the same link by itself
+  await page.locator(".inv-catalog summary").click();
+  await page.locator(".inv-catalog textarea").fill("شنطة كروس 420\nطرحة شيفون 150\nمحفظة 260");
+  await page.getByRole("button", { name: /احفظ القايمة/ }).click();
+  await expect.poll(() => kv.db.get("preview:shop:noor-store") ?? "").toContain("محفظة");
+  await c.reload();
+  await expect(c.locator(".shop-items li")).toHaveCount(3);
   await ctx.close();
 
   // the seller pastes it
@@ -261,9 +287,17 @@ test("mini shop: seller's link -> customer orders -> pasted order becomes a foll
   await page.reload();
   await page.getByRole("radio", { name: /شغّالة/ }).click();
   await expect(page.locator(".inv-list li")).toContainText("اتشحن");
+
+  // closing the shop really removes it
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".inv-mini summary").click();
+  await page.getByRole("button", { name: /اقفل المحل/ }).click();
+  await expect(page.locator(".inv-url")).toHaveCount(0);
+  expect(kv.db.has("preview:shop:noor-store")).toBe(false);
+  kv.restore();
 });
 
 test("mini shop: a broken link says so", async ({ page }) => {
   await page.goto("/s#nonsense");
-  await expect(page.locator("h1")).toContainText("ناقص أو قديم");
+  await expect(page.locator("h1")).toContainText("مش موجود");
 });

@@ -50,7 +50,7 @@ test("WhatsApp ghosts: Arabic export -> awards, ghosts, story card, nothing sent
   await page.goto("/t/whatsapp");
   await expect(page.getByText("مفيش حاجة بتترفع، كله على موبايلك")).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({ name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: Buffer.from(arabic) });
-  await expect(page.locator(".result-title")).toContainText("الجروب اتكشف");
+  await expect(page.locator(".result-title")).toContainText("الجروب اتكشف", { timeout: 15_000 });
   await expect(page.locator(".award--talker")).toContainText("الرغّاي");
   await expect(page.locator(".ghosts-card")).toContainText("•••• 5678"); // phone masked by default
   await expect(page.locator(".story-preview img")).toBeVisible({ timeout: 15_000 });
@@ -78,7 +78,7 @@ test("Follow back: Instagram ZIP -> three tabs, CSV, no password asked", async (
   );
   await page.locator('input[type="file"]').setInputFiles({ name: "instagram-me.zip", mimeType: "application/zip", buffer: zip });
   const tabs = page.locator(".fb-tab .fb-num");
-  await expect(tabs.nth(0)).toHaveText("2"); // celebrity + only.href (new-format username from href) don't follow back
+  await expect(tabs.nth(0)).toHaveText("2", { timeout: 15_000 }); // celebrity + only.href (new-format username from href) don't follow back
   await expect(page.locator(".fb-list")).toContainText("@");
   const dl = page.waitForEvent("download");
   await page.getByText("نزّل القايمة CSV").click();

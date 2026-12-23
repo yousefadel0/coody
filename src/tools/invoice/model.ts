@@ -9,6 +9,8 @@ export interface Shop {
   logo?: string;
   /** the usual delivery price: new invoices start with it */
   shipping?: number;
+  /** the published shop page: its name in the link, the key that lets this phone change it, and what was last sent */
+  link?: { id: string; key: string; sent: string };
 }
 export interface Product {
   name: string;
@@ -165,9 +167,11 @@ export function parseBook(text: string): Book | null {
     if (!Array.isArray(o.invoices)) return null;
     const s = obj(o.shop);
     const logo = typeof s.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(s.logo) && s.logo.length < 400_000 ? s.logo : undefined;
+    const l = obj(s.link);
+    const link = /^[a-z0-9-]{3,30}$/.test(str(l.id, 40)) && /^[\w-]{30,80}$/.test(str(l.key, 90)) ? { id: str(l.id, 40), key: str(l.key, 90), sent: str(l.sent, 12_000) } : undefined;
     const invoices = o.invoices.map(cleanInvoice).filter((x): x is Invoice => !!x);
     return {
-      shop: { name: str(s.name, 40), phone: str(s.phone, 25), pay: str(s.pay, 60), ...(logo ? { logo } : {}), ...(pos(s.shipping) ? { shipping: pos(s.shipping) } : {}) },
+      shop: { name: str(s.name, 40), phone: str(s.phone, 25), pay: str(s.pay, 60), ...(logo ? { logo } : {}), ...(pos(s.shipping) ? { shipping: pos(s.shipping) } : {}), ...(link ? { link } : {}) },
       seq: Math.max(Math.floor(pos(o.seq, 1e7)), ...invoices.map((i) => i.no), 0),
       invoices,
       catalog: (Array.isArray(o.catalog) ? o.catalog : [])
@@ -184,7 +188,8 @@ export function parseBook(text: string): Book | null {
 export function mergeBooks(here: Book, backup: Book): Book {
   const ids = new Set(here.invoices.map((i) => i.id));
   return {
-    shop: here.shop.name ? here.shop : backup.shop,
+    // a new phone gets its shop link back even if the name was typed again
+    shop: here.shop.name ? { ...here.shop, ...(!here.shop.link && backup.shop.link ? { link: backup.shop.link } : {}) } : backup.shop,
     seq: Math.max(here.seq, backup.seq),
     catalog: [...here.catalog, ...backup.catalog.filter((p) => !here.catalog.some((h) => h.name === p.name))],
     invoices: [...here.invoices, ...backup.invoices.filter((i) => !ids.has(i.id))].sort((a, b) => b.at - a.at),

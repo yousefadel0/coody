@@ -1,16 +1,51 @@
-// The mini shop, first version: the whole shop (name, WhatsApp number, prices) travels inside the link,
-// after the "#". Browsers never send that part to a server, so nothing is stored anywhere.
-// The price of that: change a price and you share a new link.
+// The mini shop: a page customers order from. Its public part (name, WhatsApp number, prices) is published to
+// api/shop.ts under a short name, so the link is readable and stays the same when prices change.
+// readShop/shopHash pack the same data into text: used to notice changes, and to open first-version links (/s#…).
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 import { waPhone, type Product, type Shop } from "./model";
 
-export const SHOP_MAX = 60; // keeps the link short enough for WhatsApp
+export const SHOP_MAX = 60; // the same limit as api/shop.ts
 
 export interface PublicShop {
   name: string;
   phone: string; // 2010…
   shipping: number;
   items: Product[];
+}
+
+/** The name in the link: what the seller types becomes "noor-store". */
+export const cleanId = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\s_.]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-/, "")
+    .slice(0, 30);
+export const okId = (s: string) => /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(s);
+
+export const newKey = () => toUrl(crypto.getRandomValues(new Uint8Array(24)));
+
+async function call(method: string, body: object): Promise<"ok" | "taken" | "failed"> {
+  try {
+    const r = await fetch("/api/shop", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return r.ok ? "ok" : r.status === 403 ? "taken" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+export const publishShop = (id: string, key: string, hash: string) => call("PUT", { id, key, shop: readShop(hash) });
+export const removeShop = (id: string, key: string) => call("DELETE", { id, key });
+
+/** null: no such shop. "failed": no connection, worth another try. */
+export async function fetchShop(id: string): Promise<PublicShop | null | "failed"> {
+  try {
+    const r = await fetch(`/api/shop?id=${encodeURIComponent(id)}`);
+    if (r.status === 404) return null;
+    return r.ok ? ((await r.json()) as PublicShop) : "failed";
+  } catch {
+    return "failed";
+  }
 }
 
 const toUrl = (u: Uint8Array) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

@@ -43,7 +43,7 @@ function linkPreviews(): Plugin {
         mkdirSync(`dist/t/${id}`, { recursive: true });
         writeFileSync(`dist/t/${id}/index.html`, page);
       }
-      // sellers' shop links (/s#…): the preview can't know which shop it is, so it says what the page does
+      // sellers' shop links (/s/noor): the preview can't know which shop it is, so it says what the page does
       const shop = base
         .replace(/<title>[^<]*<\/title>/, `<title>${esc(ar.shop.metaTitle)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(ar.shop.metaDesc)}`)

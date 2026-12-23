@@ -16,7 +16,7 @@ import { lazy, Suspense } from "preact/compat";
 
 // the admin page is a separate chunk: it never loads for normal visitors
 const Admin = lazy(() => import("./plus/Admin"));
-// what a seller's customer sees (/s#…): the shop only, without كودي's own chatter
+// what a seller's customer sees (/s/noor): the shop only, without كودي's own chatter
 const ShopPage = lazy(() => import("./pages/ShopPage"));
 
 const seenTour = () => {
@@ -73,10 +73,11 @@ export function App() {
         <Admin />
       </Suspense>
     );
-  if (/^\/s\/?$/.test(path))
+  const shop = path.match(/^\/s(?:\/([\w-]*))?\/?$/);
+  if (shop)
     return (
       <Suspense fallback={null}>
-        <ShopPage />
+        <ShopPage id={shop[1] ?? ""} />
       </Suspense>
     );
   const tool = path.match(/^\/t\/([\w-]+)\/?$/);

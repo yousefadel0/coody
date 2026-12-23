@@ -1,25 +1,31 @@
-// What a seller's customer sees at /s#…: pick items, write the address, send the order on WhatsApp.
-// Everything comes from the link itself; nothing is uploaded or kept.
+// What a seller's customer sees at /s/noor: pick items, write the address, send the order on WhatsApp.
+// The shop comes from api/shop.ts; what the customer types goes to the seller's WhatsApp and nowhere else.
 import "./shop.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { ar, t } from "../strings/ar";
 import { toast, useToast } from "../lib/toast";
 import { money } from "../tools/split/calc";
+import { PLUS } from "../plus/config";
 import { waPhone } from "../tools/invoice/model";
-import { orderText, readShop, type Buyer } from "../tools/invoice/shoplink";
+import { fetchShop, orderText, readShop, type Buyer, type PublicShop } from "../tools/invoice/shoplink";
 
 const S = ar.shop;
 const cash = (n: number) => money(n, S.sym);
 
-export default function ShopPage() {
-  const [shop, setShop] = useState(() => readShop(location.hash));
+export default function ShopPage({ id }: { id: string }) {
+  const [shop, setShop] = useState<PublicShop | null | "failed" | "loading">(() => (id ? "loading" : readShop(location.hash)));
   const [cart, setCart] = useState<Record<number, number>>({});
   const [who, setWho] = useState<Buyer>({ name: "", phone: "", address: "", note: "" });
   const [sent, setSent] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const msg = useToast();
 
+  const open = () => {
+    setShop("loading");
+    void fetchShop(id).then(setShop);
+  };
   useEffect(() => {
+    if (id) return open();
     const change = () => {
       setShop(readShop(location.hash));
       setCart({});
@@ -27,11 +33,26 @@ export default function ShopPage() {
     };
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
-  }, []);
+  }, [id]);
   useEffect(() => {
-    document.title = shop?.name ?? S.metaTitle;
+    document.title = shop && typeof shop === "object" ? shop.name : S.metaTitle;
   }, [shop]);
 
+  if (shop === "loading")
+    return (
+      <main class="shop shop--broken" aria-busy="true">
+        <p>{S.loading}</p>
+      </main>
+    );
+  if (shop === "failed")
+    return (
+      <main class="shop shop--broken">
+        <h1>{S.offline}</h1>
+        <button type="button" class="shop-send" onClick={open}>
+          {S.retry}
+        </button>
+      </main>
+    );
   if (!shop)
     return (
       <main class="shop shop--broken">
@@ -141,6 +162,9 @@ export default function ShopPage() {
       <footer>
         <p>{S.duty}</p>
         <a href="/t/invoice?src=shop">{S.mine} ←</a>
+        <a href={`https://wa.me/${PLUS.whatsapp}?text=${encodeURIComponent(t(S.reportText, { shop: shop.name, id }))}`} target="_blank" rel="noopener">
+          {S.report}
+        </a>
       </footer>
 
       {lines.length > 0 && !sent && (

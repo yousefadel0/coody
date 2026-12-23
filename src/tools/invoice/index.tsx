@@ -14,7 +14,7 @@ import { isDemo, tap } from "../../lib/demo";
 import { gateMonthly, gatePerk, monthLeft, recordMonthUse, usePlus } from "../../plus/state";
 import { money, parseAmount } from "../split/calc";
 import { renderInvoice } from "./draw";
-import { SHOP_MAX, shopHash } from "./shoplink";
+import { cleanId, newKey, okId, publishShop, removeShop, SHOP_MAX, shopHash } from "./shoplink";
 import { findCustomers, parseCatalog, parseOrder, type Customer, type Order } from "./order";
 import { dashboard, emptyBook, invoiceNo, isOpen, lineTotal, mergeBooks, parseBook, products, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type Status, type ThemeId } from "./model";
 
@@ -214,7 +214,7 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
           )}
         </>
       )}
-      <MiniShop book={book} toolId={toolId} onBook={onBook} />
+      <MiniShop book={book} demo={demo} toolId={toolId} onBook={onBook} />
       <Catalog key={book.catalog.length} book={book} onBook={onBook} />
       <Backup book={book} demo={demo} onBook={onBook} />
       <p class="inv-legal">{S.legal}</p>
@@ -222,46 +222,81 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
   );
 }
 
-/** The seller's side of the mini shop: a link that carries the price list to customers. */
-function MiniShop({ book, toolId, onBook }: { book: Book; toolId: string; onBook: (b: Book) => boolean }) {
-  const [name, setName] = useState(book.shop.name);
-  const [phone, setPhone] = useState(book.shop.phone);
-  const hash = useMemo(() => shopHash(book.shop, book.catalog), [book.shop, book.catalog]);
-  const url = `${location.origin}/s#${hash}`;
+/** The seller's side of the mini shop: publish once, share one short link, and prices follow by themselves. */
+function MiniShop({ book, demo, toolId, onBook }: { book: Book; demo: boolean; toolId: string; onBook: (b: Book) => boolean }) {
+  const { shop } = book;
+  const link = shop.link;
+  const [name, setName] = useState(shop.name);
+  const [phone, setPhone] = useState(shop.phone);
+  const [id, setId] = useState(() => cleanId(shop.name));
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hash = useMemo(() => shopHash(shop, book.catalog), [shop, book.catalog]);
+  const latest = useRef(book);
+  latest.current = book;
+  const url = `${location.origin}/s/${link?.id ?? ""}`;
+
+  const send = async (to: Shop, l: { id: string; key: string }) => {
+    const now = shopHash(to, latest.current.catalog);
+    setBusy(true);
+    setFailed(false);
+    const res = demo ? "ok" : await publishShop(l.id, l.key, now);
+    setBusy(false);
+    if (res === "ok") onBook({ ...latest.current, shop: { ...to, link: { ...l, sent: now } } });
+    else setFailed(true);
+    return res;
+  };
+  // a price, an item, the name or the number changed: the page follows without being asked
+  useEffect(() => {
+    if (link && hash && hash !== link.sent) void send(shop, { id: link.id, key: link.key });
+  }, [hash]);
+
+  const publish = async () => {
+    if (!name.trim()) return toast(S.needShop);
+    if (!waPhone(phone)) return toast(M.badNumber);
+    const want = id.replace(/-+$/, "");
+    if (!okId(want)) return toast(M.badId);
+    const res = await send({ ...shop, name: name.trim(), phone: phone.trim() }, { id: want, key: newKey() });
+    if (res === "ok") track("tool_run", { tool: toolId, what: "shop_link" });
+    else toast(res === "taken" ? t(M.taken, { id: want }) : M.failed, 6000);
+  };
+  const close = async () => {
+    if (!link || !confirm(M.closeAsk)) return;
+    setBusy(true);
+    const res = demo ? "ok" : await removeShop(link.id, link.key);
+    setBusy(false);
+    if (res === "failed") return toast(M.failed, 6000);
+    const { link: _gone, ...rest } = latest.current.shop;
+    onBook({ ...latest.current, shop: rest });
+    toast(M.closed);
+  };
+
   return (
     <details class="inv-panel inv-mini">
       <summary>
         🛍️ {M.panel} <em>{M.trial}</em>
       </summary>
-      <p>{M.panelSub}</p>
-      {!book.catalog.length ? (
-        <p class="inv-bad">{M.needCatalog}</p>
-      ) : !hash ? (
+      {link ? (
         <>
-          <label class="inv-field">
-            <span>{S.shopName}</span>
-            <input type="text" maxLength={40} placeholder={S.shopPh} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-          </label>
-          <label class="inv-field">
-            <span>{M.waNumber}</span>
-            <input type="tel" inputMode="tel" dir="ltr" maxLength={20} placeholder="010…" value={phone} onInput={(e) => setPhone(e.currentTarget.value)} />
-          </label>
-          <button
-            type="button"
-            class="btn btn--sun"
-            onClick={() => {
-              if (!name.trim()) return toast(S.needShop);
-              if (!waPhone(phone)) return toast(M.badNumber);
-              onBook({ ...book, shop: { ...book.shop, name: name.trim(), phone: phone.trim() } });
-              track("tool_run", { tool: toolId, what: "shop_link" });
-            }}
-          >
-            {M.make}
-          </button>
-        </>
-      ) : (
-        <>
-          <a class="btn btn--ok" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(t(M.shareText, { shop: book.shop.name, url }))}`} onClick={() => track("share_click", { tool: toolId, what: "shop_link" })}>
+          <p>{M.live}</p>
+          <p class="inv-url" dir="ltr">
+            {location.host}/s/<b>{link.id}</b>
+          </p>
+          {busy ? (
+            <p role="status">{M.updating}</p>
+          ) : !hash ? (
+            <p class="inv-bad">{M.noItems}</p>
+          ) : (
+            failed && (
+              <p class="inv-bad" role="alert">
+                {M.stale}{" "}
+                <button type="button" class="link-btn" onClick={() => void send(shop, { id: link.id, key: link.key })}>
+                  {M.retry}
+                </button>
+              </p>
+            )
+          )}
+          <a class="btn btn--ok" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(t(M.shareText, { shop: shop.name, url }))}`} onClick={() => track("share_click", { tool: toolId, what: "shop_link" })}>
             {M.share}
           </a>
           <div class="inv-two">
@@ -275,12 +310,57 @@ function MiniShop({ book, toolId, onBook }: { book: Book; toolId: string; onBook
             >
               {M.copy}
             </button>
-            <a class="btn btn--paper" target="_blank" rel="noopener" href={url}>
+            <a class="btn btn--paper" target="_blank" rel="noopener" href={demo ? `/s#${hash}` : url}>
               {M.look}
             </a>
           </div>
-          <p>⚠️ {M.fresh}</p>
+          <p>{M.panelSub}</p>
           {book.catalog.length > SHOP_MAX && <p class="inv-bad">{t(M.tooMany, { n: SHOP_MAX })}</p>}
+          <button type="button" class="link-btn" disabled={busy} onClick={close}>
+            {M.close}
+          </button>
+        </>
+      ) : !book.catalog.length ? (
+        <>
+          <p>{M.panelSub}</p>
+          <p class="inv-bad">{M.needCatalog}</p>
+        </>
+      ) : (
+        <>
+          <p>{M.panelSub}</p>
+          <label class="inv-field">
+            <span>{S.shopName}</span>
+            <input type="text" maxLength={40} placeholder={S.shopPh} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+          </label>
+          <label class="inv-field">
+            <span>{M.waNumber}</span>
+            <input type="tel" inputMode="tel" dir="ltr" maxLength={20} placeholder="010…" value={phone} onInput={(e) => setPhone(e.currentTarget.value)} />
+          </label>
+          <label class="inv-field">
+            <span>{M.linkName}</span>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={30}
+              autocapitalize="none"
+              autocomplete="off"
+              spellcheck={false}
+              placeholder="noor-store"
+              value={id}
+              onInput={(e) => {
+                const v = cleanId(e.currentTarget.value);
+                e.currentTarget.value = v; // Arabic letters and spaces never stick
+                setId(v);
+              }}
+            />
+            <small class="inv-hint" dir="ltr">
+              {location.host}/s/{id || "noor-store"}
+            </small>
+          </label>
+          <button type="button" class="btn btn--sun" disabled={busy} onClick={publish}>
+            {busy ? M.making : M.make}
+          </button>
+          <p>🔒 {M.privacy}</p>
         </>
       )}
     </details>

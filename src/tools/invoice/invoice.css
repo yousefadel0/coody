@@ -713,3 +713,16 @@ details.inv-extras > * + * {
 details.inv-panel > .btn {
   width: 100%;
 }
+.inv-url {
+  padding: 14px 12px;
+  border-radius: var(--r-md);
+  background: var(--navy);
+  color: #d5d9e6;
+  text-align: center;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.inv-url b {
+  color: var(--gold-soft);
+  font-size: 1.25em;
+}

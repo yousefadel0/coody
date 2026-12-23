@@ -1,8 +1,8 @@
 import { deflateSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
-import { dashboard, emptyBook, parseBook, type Invoice } from "../../src/tools/invoice/model";
+import { dashboard, emptyBook, mergeBooks, parseBook, type Invoice } from "../../src/tools/invoice/model";
 import { parseOrder } from "../../src/tools/invoice/order";
-import { orderText, readShop, SHOP_MAX, shopHash } from "../../src/tools/invoice/shoplink";
+import { cleanId, newKey, okId, orderText, readShop, SHOP_MAX, shopHash } from "../../src/tools/invoice/shoplink";
 
 const catalog = [{ name: "شنطة كروس", price: 420 }, { name: "طرحة شيفون (أسود × أبيض)", price: 149.5 }];
 const shop = { name: "متجر نور", phone: "01012345678", pay: "noor@instapay", shipping: 60 };
@@ -52,4 +52,14 @@ it("orders keep their step and address; a returned one is not a sale", () => {
   const back = parseBook(JSON.stringify({ ...emptyBook(), invoices: [...list, { ...i({ id: "d" }), status: "hacked" }] }))!.invoices;
   expect(back.map((x) => x.status)).toEqual(["shipped", "returned", undefined, undefined]);
   expect(back[0].address).toBe("المعادي");
+});
+
+it("link names are tidied, and a backup brings the shop's link to a new phone", () => {
+  expect(cleanId("Noor  Store_1 متجر!")).toBe("noor-store-1-");
+  expect([okId("noor-store"), okId("no"), okId("noor-"), okId("a b c")]).toEqual([true, false, false, false]);
+  const key = newKey();
+  expect(key).toMatch(/^[\w-]{32}$/);
+  const old = parseBook(JSON.stringify({ ...emptyBook(), shop: { ...shop, link: { id: "noor", key, sent: "x" } } }))!;
+  expect(mergeBooks({ ...emptyBook(), shop: { name: "نور", phone: "", pay: "" } }, old).shop.link).toEqual({ id: "noor", key, sent: "x" });
+  expect(parseBook(JSON.stringify({ invoices: [], shop: { name: "x", link: { id: "../", key: "1" } } }))!.shop.link).toBeUndefined();
 });
