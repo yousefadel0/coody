@@ -1,0 +1,165 @@
+// فاتورة في 20 ثانية: the numbers and the notebook behind it. Pure (no DOM), unit-tested.
+// Invoices live on the phone only (localStorage), so there is a backup file too.
+export interface Shop {
+  name: string;
+  phone: string;
+  /** where customers send the money: an InstaPay address or a wallet number, printed as typed */
+  pay: string;
+  /** small data-URL image (Plus) */
+  logo?: string;
+}
+export interface Line {
+  id: string;
+  name: string;
+  price: number; // per unit
+  qty: number;
+}
+export type ThemeId = "classic" | "royal" | "poster";
+export interface Invoice {
+  id: string;
+  no: number;
+  at: number; // created (ms)
+  customer: string;
+  phone: string;
+  lines: Line[];
+  shipping: number;
+  discount: number;
+  paid: number;
+  note: string;
+  theme: ThemeId;
+}
+export interface Book {
+  shop: Shop;
+  seq: number; // last invoice number used (never reused, even after a delete)
+  invoices: Invoice[]; // newest first
+}
+export interface Totals {
+  sub: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  paid: number;
+  due: number;
+}
+
+export const emptyBook = (): Book => ({ shop: { name: "", phone: "", pay: "" }, seq: 0, invoices: [] });
+
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const pos = (n: unknown, max = 1e9) => (typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0);
+
+export const lineTotal = (l: Line) => r2(pos(l.price) * pos(l.qty, 1e6));
+export const usableLines = (lines: Line[]) => lines.filter((l) => l.price > 0 && l.qty > 0);
+
+/** The discount never eats the shipping, and nobody can pay more than the total. */
+export function totals(i: Pick<Invoice, "lines" | "shipping" | "discount" | "paid">): Totals {
+  const sub = r2(usableLines(i.lines).reduce((s, l) => s + lineTotal(l), 0));
+  const discount = Math.min(sub, r2(pos(i.discount)));
+  const shipping = r2(pos(i.shipping));
+  const total = r2(sub - discount + shipping);
+  const paid = Math.min(total, r2(pos(i.paid)));
+  return { sub, discount, shipping, total, paid, due: r2(total - paid) };
+}
+
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+
+export function dashboard(list: Invoice[], now = Date.now()) {
+  let today = 0,
+    due = 0,
+    owing = 0;
+  for (const i of list) {
+    const t = totals(i);
+    if (sameDay(i.at, now)) today += t.total;
+    if (t.due > 0) (due += t.due), owing++;
+  }
+  return { today: r2(today), due: r2(due), owing, count: list.length };
+}
+
+/** What this shop sells most lately: one tap adds it with its last price. */
+export function quickItems(list: Invoice[], max = 6): { name: string; price: number }[] {
+  const seen = new Map<string, { price: number; n: number }>();
+  for (const i of list.slice(0, 60))
+    for (const l of i.lines) {
+      const name = l.name.trim();
+      if (!name || !(l.price > 0)) continue;
+      const s = seen.get(name);
+      if (s) s.n++;
+      else seen.set(name, { price: l.price, n: 1 }); // newest first, so this is the latest price
+    }
+  return [...seen.entries()]
+    .sort((a, b) => b[1].n - a[1].n)
+    .slice(0, max)
+    .map(([name, { price }]) => ({ name, price }));
+}
+
+/** "٠١٠١٢٣٤٥٦٧٨" / "+20 101 234 5678" → "201012345678" for wa.me. "" when it isn't a phone number. */
+export function waPhone(raw: string): string {
+  let d = raw
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+    .replace(/[^\d+]/g, "");
+  const intl = d.startsWith("+") || d.startsWith("00");
+  d = d.replace(/\D/g, "").replace(/^00/, "");
+  if (/^01[0125]\d{8}$/.test(d)) return `2${d}`;
+  if (/^1[0125]\d{8}$/.test(d)) return `20${d}`;
+  if (/^201[0125]\d{8}$/.test(d)) return d;
+  return intl && d.length >= 9 && d.length <= 15 ? d : "";
+}
+
+/* ---------------- reading saved data / a backup file: trust nothing ---------------- */
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+
+function cleanInvoice(v: unknown): Invoice | null {
+  const o = obj(v);
+  const id = str(o.id, 40);
+  if (!id || !Array.isArray(o.lines)) return null;
+  return {
+    id,
+    no: Math.floor(pos(o.no, 1e7)),
+    at: pos(o.at, 1e14) || Date.now(),
+    customer: str(o.customer, 60),
+    phone: str(o.phone, 25),
+    lines: o.lines.slice(0, 60).map((l, i) => {
+      const x = obj(l);
+      return { id: str(x.id, 40) || String(i), name: str(x.name, 80), price: pos(x.price), qty: pos(x.qty, 1e6) };
+    }),
+    shipping: pos(o.shipping),
+    discount: pos(o.discount),
+    paid: pos(o.paid),
+    note: str(o.note, 200),
+    theme: o.theme === "royal" || o.theme === "poster" ? o.theme : "classic",
+  };
+}
+
+export function parseBook(text: string): Book | null {
+  try {
+    const o = obj(JSON.parse(text));
+    if (!Array.isArray(o.invoices)) return null;
+    const s = obj(o.shop);
+    const logo = typeof s.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(s.logo) && s.logo.length < 400_000 ? s.logo : undefined;
+    const invoices = o.invoices.map(cleanInvoice).filter((x): x is Invoice => !!x);
+    return {
+      shop: { name: str(s.name, 40), phone: str(s.phone, 25), pay: str(s.pay, 60), ...(logo ? { logo } : {}) },
+      seq: Math.max(Math.floor(pos(o.seq, 1e7)), ...invoices.map((i) => i.no), 0),
+      invoices,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Restoring never deletes: invoices on this phone stay, missing ones come back. */
+export function mergeBooks(here: Book, backup: Book): Book {
+  const ids = new Set(here.invoices.map((i) => i.id));
+  return {
+    shop: here.shop.name ? here.shop : backup.shop,
+    seq: Math.max(here.seq, backup.seq),
+    invoices: [...here.invoices, ...backup.invoices.filter((i) => !ids.has(i.id))].sort((a, b) => b.at - a.at),
+  };
+}
+
+export const invoiceNo = (n: number) => `#${String(n).padStart(4, "0")}`;
+export const shortDate = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+};

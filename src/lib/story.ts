@@ -225,7 +225,7 @@ export async function renderStory(spec: StorySpec): Promise<Blob> {
   ctx.fillRect(0, fy, W, 140);
   ctx.fillStyle = C.paper;
   ctx.textAlign = "center";
-  const cta = `${ar.story.cta} ← ${location.host}`;
+  const cta = `${ar.story.cta} ← ${new URL(__SITE__).host}`;
   fit(ctx, cta, W - 120, 50, DISPLAY);
   ctx.fillText(cta, W / 2, fy + 72);
 

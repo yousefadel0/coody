@@ -6,7 +6,7 @@ import type { ToolProps } from "../../tools";
 import { ar, t } from "../../strings/ar";
 import type { HostPose } from "../../characters";
 import { HostPic } from "../../duo/Duo";
-import { DropOverlay, EmptyPicker, Guide, HiddenInput, Oops, StoryShare, WorkingStage, useFileDrop, useTerminal } from "../../components/ui";
+import { DropOverlay, EmptyPicker, Guide, HiddenInput, Oops, StoryShare, Switch, WorkingStage, useFileDrop, useTerminal } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { rememberRun } from "../../lib/memory";
 import { gate } from "../../plus/state";
@@ -15,15 +15,17 @@ import { confetti, vibrate } from "../../lib/fx";
 import { isDemo, tap, wait } from "../../lib/demo";
 import { MONTHS_AR } from "../jamaeya/model";
 import { maskPhone } from "../whatsapp/parse";
+import { downloadFile } from "../../lib/share";
 import type { Wrapped } from "./wrapped";
 import type { WrappedWorkerApi } from "./wrapped.worker";
+import { renderWrappedVideo } from "./video";
 
 const W = ar.wrapped;
 const S = W.s;
 const SLIDE_MS = 3600;
 type Phase = "pick" | "working" | "show" | "error";
 type Tone = "red" | "sun" | "navy" | "olive";
-interface Slide {
+export interface Slide {
   id: string;
   tone: Tone;
   pose: HostPose;
@@ -142,6 +144,10 @@ function Show({ w, toolId, onAgain }: { w: Wrapped; toolId: string; onAgain: () 
   const slides = buildSlides(w);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [videoBusy, setVideoBusy] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoError, setVideoError] = useState("");
+  const [videoNames, setVideoNames] = useState(false);
   const last = i === slides.length - 1;
   const s = slides[i];
   const after = useRef<HTMLDivElement>(null);
@@ -167,6 +173,22 @@ function Show({ w, toolId, onAgain }: { w: Wrapped; toolId: string; onAgain: () 
   };
   const [pTitle] = W.personality[w.personality];
   const C = W.card;
+
+  async function makeVideo() {
+    if (videoBusy) return;
+    setVideoBusy(true);
+    setVideoProgress(0);
+    setVideoError("");
+    try {
+      const file = await renderWrappedVideo(slides, w.year, ({ value }) => setVideoProgress(value), videoNames);
+      track("download_click", { tool: toolId, what: "wrapped_video", format: file.type.includes("mp4") ? "mp4" : "webm", names: videoNames });
+      downloadFile(file);
+    } catch (error) {
+      setVideoError((error as Error)?.message === "video-unsupported" ? W.videoUnsupported : W.videoError);
+    } finally {
+      setVideoBusy(false);
+    }
+  }
 
   return (
     <div class="wr-show">
@@ -202,6 +224,20 @@ function Show({ w, toolId, onAgain }: { w: Wrapped; toolId: string; onAgain: () 
       {last && (
         <div class="wr-after" ref={after}>
           <p class="wr-challenge">{W.challenge}</p>
+          <div class="wr-video-export">
+            <Switch label={W.videoNames} sub={W.videoNamesSub} checked={videoNames} onChange={setVideoNames} />
+            <button class="btn btn--sun wr-video-button" onClick={() => void makeVideo()} disabled={videoBusy}>
+              <span>{videoBusy ? W.videoBusy : W.videoDownload}</span>
+              <small>{W.videoNote}</small>
+            </button>
+            {videoBusy && (
+              <div class="wr-video-progress" role="progressbar" aria-label={W.videoBusy} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(videoProgress * 100)}>
+                <i style={{ width: `${Math.round(videoProgress * 100)}%` }} />
+                <span>{t(W.videoPercent, { n: Math.round(videoProgress * 100) })}</span>
+              </div>
+            )}
+            {videoError && <p class="wr-video-error" role="alert">{videoError}</p>}
+          </div>
           <StoryShare
             toolId={toolId}
             fileName={`Coody_Wrapped_${w.year}_${today()}.png`}

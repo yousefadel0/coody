@@ -121,8 +121,41 @@ export function usageSummary(): { tool: string; uses: number }[] {
   return PLUS.meteredTools.map((tool) => ({ tool, uses: usesThisWeek(tool) }));
 }
 
+/* ---------------- monthly free uses (daily tools like the invoice) ---------------- */
+const MONTH_KEY = "coody.month.v1";
+const monthOf = (now: number) => {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${d.getMonth() + 1}`;
+};
+const readMonths = (): Record<string, { m: string; n: number }> => {
+  try {
+    return JSON.parse(get(MONTH_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+};
+export function usesThisMonth(tool: string, now = Date.now()): number {
+  const e = readMonths()[tool];
+  return e?.m === monthOf(now) ? e.n : 0;
+}
+export const monthLeft = (tool: string, now = Date.now()) => (isPlus() ? Infinity : Math.max(0, (PLUS.monthlyFree[tool] ?? Infinity) - usesThisMonth(tool, now)));
+export function recordMonthUse(tool: string, now = Date.now()) {
+  put(MONTH_KEY, JSON.stringify({ ...readMonths(), [tool]: { m: monthOf(now), n: usesThisMonth(tool, now) + 1 } }));
+}
+export function gateMonthly(tool: string): boolean {
+  if (monthLeft(tool) > 0) return true;
+  openPlus({ kind: "monthly", tool, limit: PLUS.monthlyFree[tool] });
+  return false;
+}
+/** A Plus-only extra (own logo, extra looks): opens the sheet for guests. */
+export function gatePerk(what: string): boolean {
+  if (isPlus()) return true;
+  openPlus({ kind: "perk", what });
+  return false;
+}
+
 /* ---------------- the gate: tools ask before running ---------------- */
-export type GateReason = { kind: "weekly"; tool: string } | { kind: "size"; tool: string; limit: number; what: string };
+export type GateReason = { kind: "monthly"; tool: string; limit: number } | { kind: "perk"; what: string } | { kind: "weekly"; tool: string } | { kind: "size"; tool: string; limit: number; what: string };
 const SHEET = "coody:plus";
 export function openPlus(reason?: GateReason) {
   window.dispatchEvent(new CustomEvent(SHEET, { detail: reason ?? null }));

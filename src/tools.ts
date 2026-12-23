@@ -23,11 +23,26 @@ export interface ToolDef {
   colabUrl?: string;
   /** "soon" = shows on the home grid but isn't rebuilt in the new app yet */
   status: "ready" | "soon";
+  /** gets the big premium card on the home page instead of a tile */
+  featured?: boolean;
   load?: () => Promise<{ default: ComponentType<ToolProps> }>;
 }
 
 export const TOOLS: ToolDef[] = [
   // newest first: they lead the home grid
+  {
+    id: "invoice",
+    icon: "invoice",
+    titleAr: ar.invoice.title,
+    shortAr: ar.invoice.short,
+    promiseAr: ar.invoice.promise,
+    episode: 17,
+    isNew: true,
+    colabUrl: "",
+    status: "ready",
+    featured: true,
+    load: () => import("./tools/invoice"),
+  },
   {
     id: "wrapped",
     icon: "wrapped",

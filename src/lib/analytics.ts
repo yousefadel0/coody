@@ -1,5 +1,5 @@
 // Privacy-friendly analytics (Umami: no cookies, no personal data).
-// Turned on only when VITE_UMAMI_ID is set at build time. Until then, events are just logged in dev.
+// Uses the default Umami website ID unless VITE_UMAMI_ID overrides it at build time.
 
 export type EventName = "tool_open" | "tool_run" | "tool_success" | "tool_error" | "share_click" | "download_click" | "colab_click" | "follow_click" | "install_click" | "intro_skip" | "mascot_action";
 
@@ -11,11 +11,16 @@ declare global {
 }
 
 const SRC_KEY = "coody.src";
+const VIDEO_ID_KEY = "coody.video_id";
 const queue: [string, Record<string, unknown>][] = [];
 
 export function initAnalytics() {
-  const src = new URLSearchParams(location.search).get("src");
+  const params = new URLSearchParams(location.search);
+  const src = params.get("src");
   if (src) sessionStorage.setItem(SRC_KEY, src.slice(0, 40));
+  // Only accept a short, opaque campaign ID. Never store free-form query text in analytics.
+  const videoId = params.get("video_id")?.toLowerCase();
+  if (videoId && /^[a-z0-9-]{1,40}$/.test(videoId)) sessionStorage.setItem(VIDEO_ID_KEY, videoId);
 
   // Umami Cloud (EU), cookie-free counts only. The website ID is public (it sits in every page anyway).
   const id = (import.meta.env.VITE_UMAMI_ID as string | undefined) || "dbd63a87-c366-480b-babe-f3c7c02e6cc3";
@@ -45,7 +50,8 @@ const scrub = (v: string) =>
 export function track(name: EventName, raw: Record<string, string | number | boolean> = {}) {
   const data = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === "string" ? scrub(v) : v]));
   const src = sessionStorage.getItem(SRC_KEY);
-  const payload = src ? { ...data, src } : data;
+  const videoId = sessionStorage.getItem(VIDEO_ID_KEY);
+  const payload = { ...data, ...(src ? { src } : {}), ...(videoId ? { video_id: videoId } : {}) };
   if (import.meta.env.DEV) console.debug("[track]", name, payload);
   try {
     if (window.umami) window.umami.track(name, payload);

@@ -190,6 +190,57 @@
   line-height: 1.7;
   text-align: center;
 }
+.wr-video-export {
+  display: grid;
+  gap: 8px;
+}
+.wr-video-button {
+  width: 100%;
+  min-height: 66px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+}
+.wr-video-button small {
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.8;
+}
+.wr-video-button:disabled {
+  cursor: progress;
+  opacity: 0.78;
+}
+.wr-video-progress {
+  position: relative;
+  height: 30px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+}
+.wr-video-progress i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--sun);
+  transition: width 120ms linear;
+}
+.wr-video-progress span {
+  position: relative;
+  z-index: 1;
+  line-height: 26px;
+}
+.wr-video-error {
+  margin: 0;
+  color: var(--red-ink);
+  font-weight: 800;
+  text-align: center;
+}
 .wr-again {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -281,3 +281,74 @@
   font-weight: 900;
   line-height: 1.7;
 }
+
+/* ---------- plan picker + the premium head ---------- */
+.plus-card {
+  padding-top: 0;
+  border-color: var(--navy);
+  box-shadow: 0 -4px 0 #e9b949;
+}
+.plus-head {
+  margin: 0 -16px;
+  padding: 18px 16px 14px;
+  color: var(--paper);
+  background: radial-gradient(110% 140% at 100% 0, #2f3c62, var(--navy) 65%);
+  border-bottom: 3px solid #e9b949;
+  border-radius: calc(var(--r-xl) - 3px) calc(var(--r-xl) - 3px) 0 0;
+}
+.plus-title {
+  color: #f7d27a;
+  text-shadow: none;
+}
+.plus-x {
+  z-index: 2;
+  color: var(--ink);
+}
+.plus-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+.plus-plan {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 18px 8px 12px;
+  border: 2px solid var(--paper-3);
+  border-radius: var(--r-lg);
+  background: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+.plus-plan[aria-checked="true"] {
+  border-color: var(--navy);
+  background: #fff8e4;
+  box-shadow: 0 0 0 3px #e9b949;
+}
+.plus-plan b {
+  font-size: 38px;
+  line-height: 1.15;
+  color: var(--navy);
+}
+.plus-plan b small {
+  font-size: 18px;
+}
+.plus-plan i {
+  font-style: normal;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--ok-deep);
+}
+.plus-plan em {
+  position: absolute;
+  top: -13px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--paper);
+  font-style: normal;
+  font-size: var(--fs-xs);
+}

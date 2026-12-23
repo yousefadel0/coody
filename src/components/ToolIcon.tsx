@@ -1,5 +1,5 @@
 // Poster-style tool icons: thick ink outline, flat brand fills. Hand-drawn SVG, no icon font.
-export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split" | "jamaeya" | "wrapped";
+export type IconId = "pdf" | "photos" | "merge" | "soon" | "followback" | "whatsapp" | "split" | "jamaeya" | "wrapped" | "invoice";
 
 const INK = "#1E1B18";
 
@@ -38,6 +38,12 @@ export function ToolIcon({ id, size = 64 }: { id: IconId; size?: number }) {
           <path d="M16 30l10 8M48 30l-10 8" stroke="#B5322B" stroke-width="3.5" />
           <rect x="12" y="38" width="40" height="22" rx="3" fill="#2E7D4F" />
           <path d="M12 45h40M12 52h40M25 38v22M39 38v22" stroke="#FBF6EA" stroke-width="2" />
+        </svg>
+      );
+    case "invoice":
+      return (
+        <svg {...common}>
+          <path d="M12 5h40v51l-6.7-4-6.6 4-6.7-4-6.7 4-6.6-4-6.7 4z" fill="#FBF6EA" /><path d="M12 5h40v12H12z" fill="#141B2D" /><path d="M20 25h24M20 32h24" stroke-width="2.5" /><path d="M20 39h10" stroke="#B5322B" /><circle cx="46" cy="44" r="11" fill="#F2B632" /><path d="M41 44l4 4 7-8" />
         </svg>
       );
     case "wrapped":

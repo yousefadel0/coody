@@ -6,7 +6,7 @@
 //  - Too many wrong passwords → a wait, which grows.
 //  - Activation links always point at the live site, wherever this page is opened.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { PLUS } from "./config";
+import { PLUS, planPrice } from "./config";
 import { PLUS_PUBLIC_KEY } from "./public-key";
 import { normDevice, signCode, verifyCode } from "./codes";
 import { createVault, openBackup, seal, sealBackup, unlockVault, type Backup, type Session, type Vault } from "./vault";
@@ -308,7 +308,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
     if (ref.length < 4 || ref.length > 40) return toast("اكتب رقم العملية من إشعار إنستاباي");
     const used = members.find((m) => m.grants.some((g) => g.ref === ref));
     if (used) return toast(`⛔ رقم العملية ده اتفعّل بيه قبل كده (${used.name || "0" + used.phone.slice(2)}). نفس التحويل مايتفعّلش مرتين.`);
-    if (form.amount < form.months * PLUS.priceEGP && !confirm(`المبلغ ${form.amount} جنيه أقل من ${form.months * PLUS.priceEGP}. تكمّل برضه؟`)) return;
+    if (form.amount < planPrice(form.months) && !confirm(`المبلغ ${form.amount} جنيه أقل من ${planPrice(form.months)}. تكمّل برضه؟`)) return;
     const now = Date.now();
     const existing = members.find((m) => m.phone === phone);
     // renewing on the same device continues from the current end date
@@ -435,7 +435,7 @@ function Panel({ session, members, save, onLock }: { session: Session; vault: Va
               </label>
               <div class="admin-row">
                 {[1, 2, 3].map((m) => (
-                  <button type="button" key={m} class={form.months === m ? "on" : ""} onClick={() => setForm({ ...form, months: m, amount: m * PLUS.priceEGP })}>
+                  <button type="button" key={m} class={form.months === m ? "on" : ""} onClick={() => setForm({ ...form, months: m, amount: planPrice(m) })}>
                     {m === 1 ? "شهر" : m === 2 ? "شهرين" : "3 شهور"}
                   </button>
                 ))}

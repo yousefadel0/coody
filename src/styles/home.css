@@ -716,3 +716,95 @@
     margin-top: 30px;
   }
 }
+
+/* ---------- the premium card: the tool people open every day ---------- */
+.feature {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 14px;
+  margin: 26px 4px 34px;
+  padding: 22px 18px;
+  color: var(--paper);
+  text-decoration: none;
+  background: radial-gradient(120% 130% at 0 0, #2f3c62, var(--navy) 62%);
+  border: 2px solid #e9b949;
+  border-radius: var(--r-xl);
+  box-shadow: 0 0 0 4px var(--navy), 0 18px 30px -14px rgba(20, 27, 45, 0.7);
+}
+.feature-text {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.feature-kicker {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: #f7d27a;
+}
+.feature-text > b {
+  font-size: 27px;
+  line-height: 1.2;
+}
+.feature-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #d5d9e6;
+}
+.feature-cta {
+  white-space: nowrap;
+  margin-top: 4px;
+  padding: 6px 18px 8px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--navy);
+  font-weight: 900;
+}
+.feature-paper {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 12px;
+  background: #fffdf7;
+  color: var(--ink);
+  border-radius: 4px;
+  transform: rotate(-5deg);
+  box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.7);
+  transition: transform var(--t-med) var(--ease-pop);
+}
+.feature:hover .feature-paper {
+  transform: rotate(-1deg) translateY(-4px);
+}
+.feature-paper i {
+  height: 6px;
+  margin: 0 12px;
+  border-radius: 3px;
+  background: var(--paper-3);
+}
+.feature-paper .fp-head {
+  height: 26px;
+  margin: 0 0 4px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(var(--red) 0 23px, var(--sun) 23px);
+}
+.feature-paper .fp-short {
+  margin-inline-end: 50px;
+}
+.feature-paper b {
+  padding: 0 12px;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.feature-paper em {
+  justify-self: center;
+  padding: 0 8px;
+  border: 2px solid var(--ok);
+  color: var(--ok);
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 15px;
+  transform: rotate(-6deg);
+}

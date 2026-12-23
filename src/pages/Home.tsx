@@ -13,7 +13,7 @@ import { Skyline } from "../components/Skyline";
 import { ToolIcon } from "../components/ToolIcon";
 import { PyComment } from "../components/ui";
 import { openPlus, usePlus } from "../plus/state";
-import { PLUS } from "../plus/config";
+import { PLUS, planPrice } from "../plus/config";
 
 const IG_URL = "https://www.instagram.com/c0ody/";
 
@@ -52,11 +52,13 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
           </div>
         )}
 
+        <FeatureCard used={!!mem.now.runs.invoice} />
+
         <h2 class="section-title display reveal">
           <span>{ar.home.pick}</span>
         </h2>
         <div class="tiles reveal">
-          {TOOLS.map((tool, i) => (
+          {TOOLS.filter((x) => !x.featured).map((tool, i) => (
             <Tile key={tool.id} tool={tool} i={i} recent={tool.id === lastTool?.id} />
           ))}
           <button type="button" class="tile tile--soon" style={{ "--i": TOOLS.length }} onClick={() => duo.dialogue(hostLines.soon)}>
@@ -76,7 +78,7 @@ export function Home({ ready, onReplayIntro }: { ready: boolean; onReplayIntro: 
           </span>
           <span>
             <b>{plus.active ? ar.plus.account : ar.plus.entry}</b>
-            <small>{plus.active ? t(ar.plus.activeUntil, { date: new Date(plus.until!).toLocaleDateString("en-GB") }) : t(ar.plus.entrySub, { price: PLUS.priceEGP })}</small>
+            <small>{plus.active ? t(ar.plus.activeUntil, { date: new Date(plus.until!).toLocaleDateString("en-GB") }) : t(ar.plus.entrySub, { price: PLUS.priceEGP, bundle: planPrice(3) })}</small>
           </span>
         </button>
 
@@ -156,6 +158,35 @@ function Hero({ ready }: { ready: boolean }) {
       </a>
       <Skyline class="hero-skyline" />
     </header>
+  );
+}
+
+/* ---------------- the daily work tool: one premium card above the grid ---------------- */
+function FeatureCard({ used }: { used: boolean }) {
+  const tool = TOOLS.find((x) => x.featured && x.status === "ready");
+  if (!tool) return null;
+  const F = ar.invoice.feature;
+  return (
+    <a class="feature reveal" href={toolRoute(tool.id)} onClick={linkClick}>
+      <span class="feature-text">
+        <span class="feature-kicker">✦ {F.kicker}</span>
+        <b class="display">{tool.titleAr}</b>
+        <span class="feature-points">
+          {F.points.map((p) => (
+            <span key={p}>{p}</span>
+          ))}
+        </span>
+        <span class="feature-cta">{used ? F.again : F.cta} ←</span>
+      </span>
+      <span class="feature-paper" aria-hidden="true">
+        <i class="fp-head" />
+        <i />
+        <i />
+        <i class="fp-short" />
+        <b class="display">850</b>
+        <em>{ar.invoice.paper.paidStamp}</em>
+      </span>
+    </a>
   );
 }
 
