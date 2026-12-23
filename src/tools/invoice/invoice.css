@@ -637,3 +637,79 @@
     margin: 0 auto;
   }
 }
+
+/* ---------- mini shop link, following an order ---------- */
+.inv-mini {
+  border: 2px solid var(--gold);
+}
+.inv-mini p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+.inv-mini summary em {
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: var(--gold-soft);
+  font-style: normal;
+  font-size: var(--fs-xs);
+}
+.inv-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.inv-steps button {
+  min-height: 48px;
+  padding: 0 2px;
+  border: 0;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+}
+.inv-steps button + button {
+  border-inline-start: 1px solid var(--paper-3);
+}
+.inv-steps [aria-checked="true"] {
+  background: var(--navy);
+  color: var(--gold-soft);
+}
+.inv-steps .st-delivered[aria-checked="true"] {
+  background: var(--ok-deep);
+  color: #fff;
+}
+.inv-steps .st-returned[aria-checked="true"] {
+  background: var(--red);
+  color: #fff;
+}
+.inv-st {
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: #f7e3b0;
+  color: var(--navy);
+  font-style: normal;
+  font-weight: 800;
+}
+.inv-st.st-delivered {
+  background: #dff3d8;
+}
+.inv-sum em.is-back {
+  color: var(--muted);
+}
+/* Newer browsers wrap what's inside <details>, so a grid gap on it does nothing: space the children instead. */
+details.inv-panel,
+details.inv-extras[open] {
+  display: block;
+}
+details.inv-panel > * + *,
+details.inv-extras > * + * {
+  margin-block-start: 12px;
+}
+details.inv-panel > .btn {
+  width: 100%;
+}

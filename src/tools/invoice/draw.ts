@@ -151,6 +151,13 @@ function paint(ctx: CanvasRenderingContext2D, H: number, inv: Invoice, shop: Sho
     ctx.font = body(700, 32);
     put(inv.phone, M, y, "left", L.muted, "ltr");
   }
+  if (inv.address) {
+    ctx.font = body(600, 30);
+    for (const row of wrap(ctx, inv.address, W - M * 2, 3)) {
+      y += 46;
+      put(row, right, y, "right", L.muted);
+    }
+  }
   y += 64;
 
   /* items */

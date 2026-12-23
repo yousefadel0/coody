@@ -1,0 +1,221 @@
+/* A seller's shop, seen by the customer: navy + gold, the shop's name is the star. */
+.shop {
+  --gold: #e9b949;
+  --gold-soft: #f7d27a;
+  max-width: 620px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-bottom: 96px;
+  background: #fbf6ea;
+  color: var(--ink, #1e1b18);
+}
+.shop header {
+  padding: 40px 20px 30px;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(120% 140% at 50% 0, #3a4a78, #141b2d 70%);
+  border-bottom: 4px solid var(--gold);
+}
+.shop h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(38px, 12vw, 58px);
+  line-height: 1.2;
+  color: var(--gold-soft);
+  overflow-wrap: anywhere;
+}
+.shop header p {
+  margin: 6px 0 0;
+  font-weight: 600;
+  color: #d5d9e6;
+}
+.shop--broken {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  padding: 24px;
+}
+.shop--broken h1 {
+  font-size: 34px;
+  color: #141b2d;
+}
+.shop-items {
+  list-style: none;
+  margin: 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.shop-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1.5px solid #e4d9bf;
+  border-radius: 14px;
+}
+.shop-items li.is-in {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1.5px var(--gold);
+}
+.shop-items li > span {
+  display: grid;
+  min-width: 0;
+}
+.shop-items li > span b {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.shop-items em {
+  font-style: normal;
+  font-weight: 800;
+  color: #2e7d4f;
+}
+.shop button {
+  font: inherit;
+  cursor: pointer;
+}
+.shop-add {
+  flex: none;
+  min-width: 88px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 99px;
+  background: #141b2d;
+  color: var(--gold-soft);
+  font-weight: 800 !important;
+}
+.shop-qty {
+  flex: none;
+  display: grid;
+  grid-template-columns: 46px 34px 46px;
+  align-items: center;
+  text-align: center;
+  border: 1.5px solid #141b2d;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.shop-qty button {
+  height: 46px;
+  border: 0;
+  background: #f6eedc;
+  font-size: 22px;
+  font-weight: 800;
+}
+.shop-form {
+  scroll-margin-top: 10px;
+  display: grid;
+  gap: 12px;
+  margin: 16px;
+  padding: 18px 16px;
+  background: #fff;
+  border: 1.5px solid #141b2d;
+  border-radius: 18px;
+}
+.shop-form h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+}
+.shop-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 800;
+}
+.shop-form input {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1.5px solid #8b8371;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+}
+.shop-form input:focus {
+  outline: 3px solid var(--gold);
+  border-color: #141b2d;
+}
+.shop-form dl {
+  margin: 4px 0 0;
+}
+.shop-form dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  font-weight: 700;
+}
+.shop-form dd {
+  margin: 0;
+}
+.shop-total dd {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 30px;
+}
+.shop-send {
+  min-height: 60px;
+  border: 0;
+  border-radius: 14px;
+  background: #2e7d4f;
+  color: #fff;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+.shop-sent {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #dff3d8;
+  font-weight: 800;
+}
+.shop-pay {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.shop footer {
+  padding: 8px 24px 24px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: #5d5545;
+}
+.shop footer a {
+  display: inline-block;
+  padding: 10px;
+  font-weight: 800;
+  color: #141b2d;
+}
+.shop-bar {
+  position: fixed;
+  z-index: 20;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(588px, calc(100% - 24px));
+  min-height: 60px;
+  padding: 8px 20px;
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  background: #141b2d;
+  color: #fff;
+  font-weight: 800 !important;
+}
+.shop-bar b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  color: var(--gold-soft);
+}

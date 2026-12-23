@@ -9,6 +9,8 @@ export interface Order {
   lines: { name: string; price: number; qty: number }[];
   /** "شنطة" when the shop has two kinds of شنطة: the seller picks */
   ask: { word: string; qty: number; options: Product[] }[];
+  /** only for orders that came through the shop's own link */
+  shop?: { address: string; total: number; missing: string[] };
 }
 
 const western = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
@@ -70,7 +72,37 @@ function nameIn(piece: string, products: Product[]): string {
   return clean;
 }
 
+/** An order sent from the shop's link (orderText in shoplink.ts). Prices are always the seller's own, never the message's. */
+export function readShopOrder(text: string, products: Product[]): Order | null {
+  const rows = western(text.slice(0, 8000)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").split("\n").map((r) => r.trim());
+  const from = rows.findIndex((r) => r.includes("🛒 طلب جديد من"));
+  if (from < 0) return null;
+  const field = (k: string) => rows.slice(from).find((r) => r.startsWith(`${k}: `))?.slice(k.length + 2).trim() ?? "";
+  const byName = new Map(products.map((p) => [norm(p.name), p]));
+  const lines: Order["lines"] = [];
+  const missing: string[] = [];
+  for (const r of rows.slice(from + 1)) {
+    const m = r.match(/^• (.+) × (\d{1,3}) = [\d.]+$/);
+    if (!m) continue;
+    const p = byName.get(norm(m[1]));
+    if (p) lines.push({ ...p, qty: Math.max(1, +m[2]) });
+    else missing.push(`${m[1]} × ${m[2]}`);
+  }
+  if (!lines.length && !missing.length) return null;
+  const wa = waPhone(field("الموبايل"));
+  const note = field("ملاحظة");
+  return {
+    customer: field("الاسم").slice(0, 60),
+    phone: wa.startsWith("20") ? `0${wa.slice(2)}` : wa,
+    lines,
+    ask: [],
+    shop: { address: [field("العنوان"), note && `(${note})`].filter(Boolean).join(" ").slice(0, 260), total: parseFloat(field("الإجمالي")) || 0, missing },
+  };
+}
+
 export function parseOrder(text: string, products: Product[], past: Invoice[] = []): Order {
+  const direct = readShopOrder(text, products);
+  if (direct) return direct;
   let body = western(text.slice(0, 3000)).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
   let sender = "";
   // copied from WhatsApp with its "[23/12, 1:05 PM] منة: " prefix

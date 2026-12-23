@@ -21,6 +21,10 @@ export interface Line {
   qty: number;
 }
 export type ThemeId = "classic" | "royal" | "poster";
+/** Where an order is. Money is tracked apart (paid): cash on delivery arrives last. */
+export const STATUSES = ["new", "confirmed", "shipped", "delivered", "returned"] as const;
+export type Status = (typeof STATUSES)[number];
+export const isOpen = (i: { status?: Status }) => i.status === "new" || i.status === "confirmed" || i.status === "shipped";
 export interface Invoice {
   id: string;
   no: number;
@@ -35,6 +39,9 @@ export interface Invoice {
   paid: number;
   note: string;
   theme: ThemeId;
+  address?: string;
+  /** missing: a plain invoice nobody is following as an order */
+  status?: Status;
 }
 export interface Book {
   shop: Shop;
@@ -76,6 +83,7 @@ export function dashboard(list: Invoice[], now = Date.now()) {
     due = 0,
     owing = 0;
   for (const i of list) {
+    if (i.status === "returned") continue; // no sale, nobody owes
     const t = totals(i);
     if (sameDay(i.at, now)) today += t.total;
     if (t.due > 0) (due += t.due), owing++;
@@ -145,6 +153,8 @@ function cleanInvoice(v: unknown): Invoice | null {
     ...(o.discountPct === true ? { discountPct: true } : {}),
     paid: pos(o.paid),
     note: str(o.note, 200),
+    ...(str(o.address, 260) ? { address: str(o.address, 260) } : {}),
+    ...(STATUSES.includes(o.status as Status) ? { status: o.status as Status } : {}),
     theme: o.theme === "royal" || o.theme === "poster" ? o.theme : "classic",
   };
 }

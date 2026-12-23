@@ -43,6 +43,16 @@ function linkPreviews(): Plugin {
         mkdirSync(`dist/t/${id}`, { recursive: true });
         writeFileSync(`dist/t/${id}/index.html`, page);
       }
+      // sellers' shop links (/s#…): the preview can't know which shop it is, so it says what the page does
+      const shop = base
+        .replace(/<title>[^<]*<\/title>/, `<title>${esc(ar.shop.metaTitle)}</title>`)
+        .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(ar.shop.metaDesc)}`)
+        .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(ar.shop.metaTitle)}`)
+        .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(ar.shop.metaDesc)}`)
+        .replace(/(<meta property="og:url" content=")[^"]*/, `$1${SITE}/s`)
+        .replace("</head>", `  <meta name="robots" content="noindex" />\n  </head>`);
+      mkdirSync("dist/s", { recursive: true });
+      writeFileSync("dist/s/index.html", shop);
     },
   };
 }

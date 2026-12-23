@@ -207,3 +207,63 @@ test("invoice: on a computer it copies the picture and opens the customer's chat
   expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(["image/png", "https://wa.me/201012345678"]);
   await ctx.close();
 });
+
+test("mini shop: seller's link -> customer orders -> pasted order becomes a followed invoice", async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("coody.invoices.v1")) localStorage.setItem("coody.invoices.v1", JSON.stringify({ shop: { name: "", phone: "", pay: "", shipping: 60 }, seq: 0, invoices: [], catalog: [{ name: "شنطة كروس", price: 420 }, { name: "طرحة شيفون", price: 150 }] }));
+    Object.defineProperty(navigator, "clipboard", { value: { readText: () => Promise.resolve((window as unknown as { clip?: string }).clip ?? "") } });
+  });
+  await page.goto("/t/invoice");
+  await page.locator(".inv-mini summary").click();
+  await page.locator(".inv-mini input").first().fill("متجر نور");
+  await page.locator('.inv-mini input[type="tel"]').fill("01012345678");
+  await page.getByRole("button", { name: "اعمل لينك محلي" }).click();
+  const url = (await page.getByRole("link", { name: "شوفه زي الزبون" }).getAttribute("href"))!;
+
+  // the customer, on another phone
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const c = await ctx.newPage();
+  c.setDefaultTimeout(15_000);
+  const sentOut: string[] = [];
+  c.on("request", (r) => (r.method() !== "GET" || !/^(http:\/\/localhost:4173|data:|blob:)/.test(r.url())) && sentOut.push(r.url()));
+  await c.addInitScript(() => (window.open = (u) => (((window as unknown as { wa: string }).wa = String(u)), window)));
+  await c.goto(url);
+  await expect(c.locator("h1")).toHaveText("متجر نور");
+  await c.getByRole("button", { name: "ضيف شنطة كروس" }).click();
+  await c.getByRole("button", { name: "ضيف طرحة شيفون" }).click();
+  await c.getByRole("button", { name: "زوّد طرحة شيفون" }).click();
+  await expect(c.locator(".shop-bar")).toContainText("780");
+  await c.locator(".shop-bar").click();
+  await c.locator(".shop-send").click();
+  await expect(c.locator(".toast")).toContainText("اسمك"); // says what's missing
+  await c.getByLabel("اسمك").fill("منة");
+  await c.getByLabel("موبايلك").fill("01112345678");
+  await c.getByLabel("العنوان بالتفصيل").fill("المعادي، شارع 9");
+  await c.locator(".shop-send").click();
+  await expect(c.locator(".shop-sent")).toBeVisible();
+  const wa = new URL(await c.evaluate(() => (window as unknown as { wa: string }).wa));
+  expect(wa.pathname).toBe("/201012345678");
+  expect(await c.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(sentOut).toEqual([]);
+  await ctx.close();
+
+  // the seller pastes it
+  await page.evaluate((m) => ((window as unknown as { clip: string }).clip = m), wa.searchParams.get("text")!);
+  await page.locator(".inv-paste").click();
+  await expect(page.locator(".inv-customer")).toHaveValue("منة");
+  await expect(page.locator(".inv-go b")).toContainText("780");
+  await expect(page.locator(".inv-found .inv-bad")).toHaveCount(0);
+  await page.getByRole("button", { name: "اعمل الفاتورة" }).click();
+  await expect(page.locator(".inv-paper img")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "جديد" })).toBeChecked();
+  await page.getByRole("radio", { name: "اتشحن" }).click();
+  expect(decodeURIComponent((await page.locator(".inv-follow a").getAttribute("href"))!)).toContain("خرج للشحن");
+  await page.reload();
+  await page.getByRole("radio", { name: /شغّالة/ }).click();
+  await expect(page.locator(".inv-list li")).toContainText("اتشحن");
+});
+
+test("mini shop: a broken link says so", async ({ page }) => {
+  await page.goto("/s#nonsense");
+  await expect(page.locator("h1")).toContainText("ناقص أو قديم");
+});

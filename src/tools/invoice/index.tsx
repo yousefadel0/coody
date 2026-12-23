@@ -14,10 +14,12 @@ import { isDemo, tap } from "../../lib/demo";
 import { gateMonthly, gatePerk, monthLeft, recordMonthUse, usePlus } from "../../plus/state";
 import { money, parseAmount } from "../split/calc";
 import { renderInvoice } from "./draw";
+import { SHOP_MAX, shopHash } from "./shoplink";
 import { findCustomers, parseCatalog, parseOrder, type Customer, type Order } from "./order";
-import { dashboard, emptyBook, invoiceNo, lineTotal, mergeBooks, parseBook, products, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type ThemeId } from "./model";
+import { dashboard, emptyBook, invoiceNo, isOpen, lineTotal, mergeBooks, parseBook, products, shortDate, totals, usableLines, waPhone, type Book, type Invoice, type Line, type Shop, type Status, type ThemeId } from "./model";
 
 const S = ar.invoice;
+const M = ar.shop;
 const KEY = "coody.invoices.v1";
 const BACKUP_KEY = "coody.invoices.backup"; // how many invoices the last backup had
 const host = new URL(__SITE__).host;
@@ -66,7 +68,7 @@ export default function InvoiceTool({ tool }: ToolProps) {
       at: "form",
       isNew: true,
       message,
-      draft: { id: uid(), no: book.seq + 1, at: Date.now(), customer: like?.customer ?? "", phone: like?.phone ?? "", lines: like ? like.lines.map((l) => ({ ...l, id: uid() })) : [newLine()], shipping: like?.shipping ?? book.shop.shipping ?? 0, discount: 0, paid: 0, note: book.invoices[0]?.note ?? "", theme },
+      draft: { id: uid(), no: book.seq + 1, at: Date.now(), customer: like?.customer ?? "", phone: like?.phone ?? "", ...(like?.address ? { address: like.address } : {}), lines: like ? like.lines.map((l) => ({ ...l, id: uid() })) : [newLine()], shipping: like?.shipping ?? book.shop.shipping ?? 0, discount: 0, paid: 0, note: book.invoices[0]?.note ?? "", theme },
     });
   };
   const startPaste = async () => {
@@ -76,7 +78,7 @@ export default function InvoiceTool({ tool }: ToolProps) {
   const patch = (inv: Invoice) => commit({ ...book, invoices: book.invoices.map((i) => (i.id === inv.id ? inv : i)) });
 
   const finish = (inv: Invoice, shop: Shop, isNew: boolean) => {
-    const clean = { ...inv, customer: inv.customer.trim(), note: inv.note.trim(), lines: usableLines(inv.lines), paid: totals(inv).paid };
+    const clean = { ...inv, customer: inv.customer.trim(), note: inv.note.trim(), address: inv.address?.trim() || undefined, lines: usableLines(inv.lines), paid: totals(inv).paid };
     commit({ ...book, shop, seq: Math.max(book.seq, clean.no), invoices: isNew ? [clean, ...book.invoices] : book.invoices.map((i) => (i.id === clean.id ? clean : i)) });
     if (isNew) {
       if (!demo) {
@@ -129,10 +131,12 @@ export default function InvoiceTool({ tool }: ToolProps) {
 /* ============================== the notebook ============================== */
 function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook }: { book: Book; demo: boolean; toolId: string; promise?: string; onNew: () => void; onPaste: () => void; onOpen: (id: string) => void; onBook: (b: Book) => boolean }) {
   usePlus(); // re-render when Plus switches on
-  const [owedOnly, setOwedOnly] = useState(false);
+  const [tab, setTab] = useState<"all" | "open" | "owed">("all");
   const [shown, setShown] = useState(30);
   const d = dashboard(book.invoices);
-  const list = book.invoices.filter((i) => !owedOnly || totals(i).due > 0);
+  const list = book.invoices.filter((i) => tab === "all" || (tab === "open" ? isOpen(i) : i.status !== "returned" && totals(i).due > 0));
+  const opened = book.invoices.filter(isOpen).length;
+  const follows = book.invoices.some((i) => i.status);
   const left = monthLeft(toolId);
   return (
     <>
@@ -144,7 +148,7 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
             <span>{S.today}</span>
             <b class="display">{cash(d.today)}</b>
           </div>
-          <button type="button" class="inv-dash-side" onClick={() => setOwedOnly(true)}>
+          <button type="button" class="inv-dash-side" onClick={() => setTab("owed")}>
             <span>{S.due}</span>
             <b class="display">{d.due ? cash(d.due) : S.none}</b>
             {d.owing > 0 && <small>{t(S.owing, { n: d.owing })}</small>}
@@ -166,14 +170,19 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
       ) : (
         <>
           <div class="seg inv-filter" role="radiogroup" aria-label={S.back}>
-            <button type="button" role="radio" aria-checked={!owedOnly} onClick={() => setOwedOnly(false)}>
+            <button type="button" role="radio" aria-checked={tab === "all"} onClick={() => setTab("all")}>
               {S.all} ({d.count})
             </button>
-            <button type="button" role="radio" aria-checked={owedOnly} onClick={() => setOwedOnly(true)}>
+            {follows && (
+              <button type="button" role="radio" aria-checked={tab === "open"} onClick={() => setTab("open")}>
+                {S.openTab} ({opened})
+              </button>
+            )}
+            <button type="button" role="radio" aria-checked={tab === "owed"} onClick={() => setTab("owed")}>
               {S.owed} ({d.owing})
             </button>
           </div>
-          {list.length === 0 && <p class="inv-empty">{S.noOwed}</p>}
+          {list.length === 0 && <p class="inv-empty">{tab === "open" ? S.noOpen : S.noOwed}</p>}
           <ul class="inv-list">
             {list.slice(0, shown).map((i) => {
               const x = totals(i);
@@ -186,11 +195,12 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
                       </b>
                       <small>
                         <bdi dir="ltr">{invoiceNo(i.no)}</bdi> · {shortDate(i.at)}
+                        {i.status && i.status !== "returned" && <i class={`inv-st st-${i.status}`}>{S.status[i.status]}</i>}
                       </small>
                     </span>
                     <span class="inv-sum">
                       <b class="display">{cash(x.total)}</b>
-                      <em class={x.due ? "is-due" : ""}>{x.due ? t(S.dueChip, { n: cash(x.due) }) : S.paid}</em>
+                      {i.status === "returned" ? <em class="is-back">{S.status.returned}</em> : <em class={x.due ? "is-due" : ""}>{x.due ? t(S.dueChip, { n: cash(x.due) }) : S.paid}</em>}
                     </span>
                   </button>
                 </li>
@@ -204,10 +214,76 @@ function BookView({ book, demo, toolId, promise, onNew, onPaste, onOpen, onBook 
           )}
         </>
       )}
-      <Catalog book={book} onBook={onBook} />
+      <MiniShop book={book} toolId={toolId} onBook={onBook} />
+      <Catalog key={book.catalog.length} book={book} onBook={onBook} />
       <Backup book={book} demo={demo} onBook={onBook} />
       <p class="inv-legal">{S.legal}</p>
     </>
+  );
+}
+
+/** The seller's side of the mini shop: a link that carries the price list to customers. */
+function MiniShop({ book, toolId, onBook }: { book: Book; toolId: string; onBook: (b: Book) => boolean }) {
+  const [name, setName] = useState(book.shop.name);
+  const [phone, setPhone] = useState(book.shop.phone);
+  const hash = useMemo(() => shopHash(book.shop, book.catalog), [book.shop, book.catalog]);
+  const url = `${location.origin}/s#${hash}`;
+  return (
+    <details class="inv-panel inv-mini">
+      <summary>
+        🛍️ {M.panel} <em>{M.trial}</em>
+      </summary>
+      <p>{M.panelSub}</p>
+      {!book.catalog.length ? (
+        <p class="inv-bad">{M.needCatalog}</p>
+      ) : !hash ? (
+        <>
+          <label class="inv-field">
+            <span>{S.shopName}</span>
+            <input type="text" maxLength={40} placeholder={S.shopPh} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+          </label>
+          <label class="inv-field">
+            <span>{M.waNumber}</span>
+            <input type="tel" inputMode="tel" dir="ltr" maxLength={20} placeholder="010…" value={phone} onInput={(e) => setPhone(e.currentTarget.value)} />
+          </label>
+          <button
+            type="button"
+            class="btn btn--sun"
+            onClick={() => {
+              if (!name.trim()) return toast(S.needShop);
+              if (!waPhone(phone)) return toast(M.badNumber);
+              onBook({ ...book, shop: { ...book.shop, name: name.trim(), phone: phone.trim() } });
+              track("tool_run", { tool: toolId, what: "shop_link" });
+            }}
+          >
+            {M.make}
+          </button>
+        </>
+      ) : (
+        <>
+          <a class="btn btn--ok" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(t(M.shareText, { shop: book.shop.name, url }))}`} onClick={() => track("share_click", { tool: toolId, what: "shop_link" })}>
+            {M.share}
+          </a>
+          <div class="inv-two">
+            <button
+              type="button"
+              class="btn btn--paper"
+              onClick={async () => {
+                if (await copyText(url)) toast(M.copied);
+                track("share_click", { tool: toolId, what: "shop_copy" });
+              }}
+            >
+              {M.copy}
+            </button>
+            <a class="btn btn--paper" target="_blank" rel="noopener" href={url}>
+              {M.look}
+            </a>
+          </div>
+          <p>⚠️ {M.fresh}</p>
+          {book.catalog.length > SHOP_MAX && <p class="inv-bad">{t(M.tooMany, { n: SHOP_MAX })}</p>}
+        </>
+      )}
+    </details>
   );
 }
 
@@ -435,6 +511,8 @@ function Form({ start, isNew, message, book, onBack, onDone }: { start: Invoice;
         <div class="inv-found" role="status">
           <blockquote dir="auto">{msg}</blockquote>
           <p>{foundText(order)}</p>
+          {!!order.shop?.missing.length && <p class="inv-bad">⚠️ {t(S.foundMissing, { list: order.shop.missing.join("، ") })}</p>}
+          {!!order.shop?.total && !order.shop.missing.length && order.shop.total !== Math.round((x.sub + x.shipping) * 100) / 100 && <p class="inv-bad">⚠️ {t(S.foundPrice, { saw: cash(order.shop.total), now: cash(x.sub + x.shipping) })}</p>}
           {order.ask.map((a) => (
             <div class="inv-ask" key={a.word}>
               <b>{t(S.which, { word: a.word })}</b>
@@ -579,6 +657,10 @@ function Form({ start, isNew, message, book, onBack, onDone }: { start: Invoice;
           ✅ {S.full}
         </button>
         <label class="inv-field">
+          <span>{S.address}</span>
+          <input type="text" maxLength={260} placeholder={S.addressPh} value={inv.address ?? ""} onInput={(e) => set({ address: e.currentTarget.value })} />
+        </label>
+        <label class="inv-field">
           <span>{S.note}</span>
           <input type="text" maxLength={200} placeholder={S.notePh} value={inv.note} onInput={(e) => set({ note: e.currentTarget.value })} />
         </label>
@@ -602,13 +684,13 @@ function fill(inv: Invoice, o: Order): Invoice {
   const names = new Set(o.lines.map((l) => l.name));
   const kept = inv.lines.filter((l) => (l.name.trim() || l.price) && !names.has(l.name.trim()));
   const lines = [...kept, ...o.lines.map((l) => ({ ...newLine(l.name, l.price), qty: l.qty }))];
-  return { ...inv, customer: o.customer || inv.customer, phone: o.phone || inv.phone, lines: lines.length ? lines : [newLine()] };
+  return { ...inv, customer: o.customer || inv.customer, phone: o.phone || inv.phone, lines: lines.length ? lines : [newLine()], ...(o.shop ? { status: "new" as const, address: o.shop.address || inv.address } : {}) };
 }
 function foundText(o: Order): string {
   const k = o.lines.length;
-  const list = [o.customer && S.foundName, o.phone && S.foundPhone, k && (k === 1 ? S.foundItem : t(S.foundItems, { n: k }))].filter(Boolean).join("، ");
+  const list = [o.customer && S.foundName, o.phone && S.foundPhone, o.shop?.address && S.foundAddress, k && (k === 1 ? S.foundItem : t(S.foundItems, { n: k }))].filter(Boolean).join("، ");
   if (!list) return o.ask.length ? "" : S.foundNothing;
-  return t(S.found, { list }) + (k || o.ask.length ? "" : ` ${S.foundNone}`);
+  return t(S.found, { list }) + (k || o.ask.length || o.shop ? "" : ` ${S.foundNone}`);
 }
 
 function Bar({ title, onBack }: { title: string; onBack: () => void }) {
@@ -659,6 +741,7 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
   const text = () =>
     [
       t(S.text.head, { no: invoiceNo(inv.no), shop: shop.name }),
+      ...(inv.address ? [`📍 ${inv.address}`] : []),
       ...inv.lines.map((l) => t(S.text.line, { name: l.name || S.paper.noName, qty: l.qty, sum: cash(lineTotal(l)) })),
       ...(x.shipping ? [`${S.paper.shipping}: ${cash(x.shipping)}`] : []),
       ...(x.discount ? [`${S.paper.discount}${inv.discountPct ? ` ${inv.discount}%` : ""}: ${cash(x.discount)}`] : []),
@@ -745,7 +828,9 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
         </a>
       )}
 
-      {x.due > 0 && (
+      <Follow inv={inv} shop={shop} link={wa} onChange={onChange} />
+
+      {x.due > 0 && inv.status !== "returned" && (
         <section class="inv-panel inv-owes">
           <p>
             {S.paper.due} <b class="display">{cash(x.due)}</b>
@@ -811,6 +896,34 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
         </button>
       </div>
     </div>
+  );
+}
+
+/** One tap per step, and one more to tell the customer. */
+function Follow({ inv, shop, link, onChange }: { inv: Invoice; shop: Shop; link: (msg: string) => string; onChange: (i: Invoice) => void }) {
+  const x = totals(inv);
+  const st = inv.status;
+  const msg = st === "confirmed" || st === "delivered" ? S.statusMsg[st] : st === "shipped" ? (x.due ? S.statusMsg.shipped : S.statusMsg.shippedPaid) : "";
+  const set = (s: Status) => {
+    vibrate(8);
+    onChange({ ...inv, status: s });
+  };
+  return (
+    <section class="inv-panel inv-follow">
+      <h3 class="inv-h">{S.follow}</h3>
+      <div class="inv-steps" role="radiogroup" aria-label={S.follow}>
+        {(["new", "confirmed", "shipped", "delivered", "returned"] as const).map((s) => (
+          <button type="button" role="radio" key={s} class={`st-${s}`} aria-checked={st === s} onClick={() => set(s)}>
+            {S.status[s]}
+          </button>
+        ))}
+      </div>
+      {msg && waPhone(inv.phone) && (
+        <a class="inv-watext" target="_blank" rel="noopener" href={link(t(msg, { name: inv.customer, no: invoiceNo(inv.no), total: cash(x.total), due: cash(x.due), shop: shop.name }))}>
+          💬 {t(S.tell, { name: inv.customer || S.shareAny })}
+        </a>
+      )}
+    </section>
   );
 }
 
