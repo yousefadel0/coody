@@ -15,6 +15,13 @@ describe("invoice totals", () => {
   it("no floating point dust", () => {
     expect(totals(inv({ lines: [{ id: "1", name: "", price: 0.1, qty: 3 }], shipping: 0, discount: 0 })).total).toBe(0.3);
   });
+  it("5% is of the items only, not the delivery, and survives saving", () => {
+    const five = inv({ lines: [{ id: "1", name: "شنطة", price: 1380, qty: 1 }], discount: 5, discountPct: true });
+    expect(totals(five)).toMatchObject({ discount: 69, total: 1371 });
+    expect(totals({ ...five, discount: 500 }).total).toBe(60);
+    const back = parseBook(JSON.stringify({ ...emptyBook(), invoices: [five, inv()] }))!;
+    expect(back.invoices.map((i) => totals(i).discount)).toEqual([69, 20.5]);
+  });
   it("a silly discount or payment can't go below zero", () => {
     const t = totals(inv({ discount: 99999, paid: 99999 }));
     expect(t.total).toBe(60); // shipping is still owed

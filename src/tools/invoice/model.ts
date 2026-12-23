@@ -30,6 +30,8 @@ export interface Invoice {
   lines: Line[];
   shipping: number;
   discount: number;
+  /** true: discount is a percentage of the items (never of the delivery) */
+  discountPct?: boolean;
   paid: number;
   note: string;
   theme: ThemeId;
@@ -58,9 +60,9 @@ export const lineTotal = (l: Line) => r2(pos(l.price) * pos(l.qty, 1e6));
 export const usableLines = (lines: Line[]) => lines.filter((l) => l.price > 0 && l.qty > 0);
 
 /** The discount never eats the shipping, and nobody can pay more than the total. */
-export function totals(i: Pick<Invoice, "lines" | "shipping" | "discount" | "paid">): Totals {
+export function totals(i: Pick<Invoice, "lines" | "shipping" | "discount" | "discountPct" | "paid">): Totals {
   const sub = r2(usableLines(i.lines).reduce((s, l) => s + lineTotal(l), 0));
-  const discount = Math.min(sub, r2(pos(i.discount)));
+  const discount = Math.min(sub, r2(i.discountPct ? (sub * pos(i.discount, 100)) / 100 : pos(i.discount)));
   const shipping = r2(pos(i.shipping));
   const total = r2(sub - discount + shipping);
   const paid = Math.min(total, r2(pos(i.paid)));
@@ -140,6 +142,7 @@ function cleanInvoice(v: unknown): Invoice | null {
     }),
     shipping: pos(o.shipping),
     discount: pos(o.discount),
+    ...(o.discountPct === true ? { discountPct: true } : {}),
     paid: pos(o.paid),
     note: str(o.note, 200),
     theme: o.theme === "royal" || o.theme === "poster" ? o.theme : "classic",

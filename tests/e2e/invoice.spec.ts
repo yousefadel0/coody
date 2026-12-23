@@ -38,7 +38,7 @@ test("invoice: fill, image, reminder, paid, still there after a reload, nothing 
   expect(href).toContain("wa.me/201012345678");
   expect(decodeURIComponent(href!)).toContain("260");
   const dl = page.waitForEvent("download");
-  await page.getByRole("button", { name: "نزّل الصورة" }).click();
+  await page.getByRole("button", { name: "نزّلها" }).click();
   const file = await dl;
   expect(file.suggestedFilename()).toBe("Invoice_0001.png");
   await file.saveAs(info.outputPath("invoice.png"));
@@ -148,4 +148,62 @@ test("invoice: one tap pastes straight from the clipboard", async ({ page }) => 
   await page.locator(".inv-paste").click();
   await expect(page.locator(".inv-customer")).toHaveValue("كريم");
   await expect(page.locator(".inv-found")).toContainText("ملقيناش صنف"); // honest about what it didn't find
+});
+
+const SAVED = JSON.stringify({ shop: { name: "نور", phone: "", pay: "" }, seq: 3, invoices: [{ id: "z", no: 3, at: 1, customer: "كريم", phone: "01012345678", lines: [{ id: "1", name: "شنطة", price: 400, qty: 1 }], shipping: 60, discount: 0, paid: 0, note: "", theme: "classic" }] });
+
+test("invoice: discount by % or by pounds", async ({ page }) => {
+  await page.addInitScript((b) => localStorage.setItem("coody.invoices.v1", b), SAVED);
+  await page.goto("/t/invoice");
+  await page.locator(".inv-list button").click();
+  await page.getByRole("button", { name: "عدّل" }).click();
+  const off = page.getByLabel("خصم", { exact: true });
+  await off.fill("5%"); // typing the sign is enough
+  await expect(page.locator(".inv-go b")).toContainText("440");
+  await expect(page.locator(".inv-off")).toContainText("يعني 20");
+  await page.getByRole("radio", { name: "ج.م" }).click();
+  await off.fill("50");
+  await expect(page.locator(".inv-go b")).toContainText("410");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("invoice: phone sends the picture by the share sheet; prints the invoice alone", async ({ page }) => {
+  await page.addInitScript((b) => {
+    localStorage.setItem("coody.invoices.v1", b);
+    const w = window as unknown as { shared: string[]; printed: number };
+    w.shared = [];
+    w.printed = 0;
+    navigator.canShare = () => true;
+    navigator.share = async (d) => void w.shared.push(d!.files![0].type);
+    window.print = () => void w.printed++;
+  }, SAVED);
+  await page.goto("/t/invoice");
+  await page.locator(".inv-list button").click();
+  await page.getByRole("button", { name: /ابعتها واتساب/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(["image/png"]);
+  await expect(page.locator(".inv-watext")).toHaveAttribute("href", /wa\.me\/201012345678/);
+  await page.getByRole("button", { name: /اطبعها/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-sheet")).toBeVisible();
+  await expect(page.locator(".inv-ready")).toBeHidden();
+});
+
+test("invoice: on a computer it copies the picture and opens the customer's chat", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const page = await ctx.newPage();
+  await page.addInitScript((b) => {
+    localStorage.setItem("coody.intro.v1", "1");
+    localStorage.setItem("coody.invoices.v1", b);
+    const w = window as unknown as { log: string[] };
+    w.log = [];
+    Object.defineProperty(navigator, "clipboard", { value: { write: async (i: ClipboardItem[]) => void w.log.push(i[0].types[0]) } });
+    window.open = (u) => (w.log.push(String(u)), null);
+  }, SAVED);
+  await page.goto("http://localhost:4173/t/invoice");
+  await page.locator(".inv-list button").click();
+  await page.getByRole("button", { name: /ابعتها واتساب/ }).click();
+  await expect(page.locator(".inv-sent")).toContainText("Ctrl + V");
+  expect(await page.evaluate(() => (window as unknown as { log: string[] }).log)).toEqual(["image/png", "https://wa.me/201012345678"]);
+  await ctx.close();
 });

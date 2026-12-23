@@ -564,3 +564,76 @@
   font-weight: 700;
   color: var(--ok-deep);
 }
+
+/* ---------- discount unit, send, print ---------- */
+.inv-off {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.inv-unit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1.5px solid #8b8371;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.inv-unit button {
+  min-height: 44px;
+  border: 0;
+  background: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+.inv-unit [aria-checked="true"] {
+  background: var(--navy);
+  color: var(--gold-soft);
+}
+.inv-hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ok-deep);
+}
+.inv-more .btn {
+  padding-inline: 4px;
+  font-size: var(--fs-md, 16px);
+}
+.inv-sent {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: #dff3d8;
+  font-weight: 800;
+}
+.inv-watext {
+  justify-self: center;
+  padding: 10px 14px;
+  font-weight: 800;
+  color: var(--ok-deep);
+}
+.print-sheet {
+  display: none;
+}
+@media print {
+  /* only while printing an invoice: hide the page, show the picture. Fits A4 and small receipt printers. */
+  html:has(> body > .print-sheet) {
+    background: #fff;
+  }
+  body:has(> .print-sheet) {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block;
+    width: min(100%, 150mm);
+    max-height: 100vh;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+}

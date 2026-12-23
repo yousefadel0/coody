@@ -193,7 +193,7 @@ function paint(ctx: CanvasRenderingContext2D, H: number, inv: Invoice, shop: Sho
   };
   const sym = ar.invoice.sym;
   if (t.discount || t.shipping) row(T.sub, money(t.sub, sym));
-  if (t.discount) row(T.discount, `− ${money(t.discount, sym)}`, L.accent);
+  if (t.discount) row(inv.discountPct ? `${T.discount} ${Math.min(100, inv.discount)}%` : T.discount, `− ${money(t.discount, sym)}`, L.accent);
   if (t.shipping) row(T.shipping, money(t.shipping, sym));
   y += 14;
   ctx.fillStyle = L.total;

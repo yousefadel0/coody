@@ -6,7 +6,7 @@ import { ar, t } from "../../strings/ar";
 import { duo } from "../../duo/store";
 import { track } from "../../lib/analytics";
 import { rememberRun } from "../../lib/memory";
-import { canShareFile, copyText, downloadFile, shareFile } from "../../lib/share";
+import { canShareFile, copyImage, copyText, downloadFile, printImage, shareFile } from "../../lib/share";
 import { toast } from "../../lib/toast";
 import { today } from "../../lib/format";
 import { confetti, vibrate } from "../../lib/fx";
@@ -316,7 +316,7 @@ function Backup({ book, demo, onBook }: { book: Book; demo: boolean; onBook: (b:
 
 /* ============================== the form ============================== */
 /** Keeps what you typed (Arabic digits, "12.") and reports the number. */
-function Amount({ label, value, onChange, cls = "" }: { label: string; value: number; onChange: (v: number) => void; cls?: string }) {
+function Amount({ label, value, onChange, cls = "", hint, onPct }: { label: string; value: number; onChange: (v: number) => void; cls?: string; hint?: string; onPct?: () => void }) {
   const [txt, setTxt] = useState(value ? String(value) : "");
   useEffect(() => {
     if (parseAmount(txt) !== value) setTxt(value ? String(value) : "");
@@ -334,8 +334,10 @@ function Amount({ label, value, onChange, cls = "" }: { label: string; value: nu
         onInput={(e) => {
           setTxt(e.currentTarget.value);
           onChange(parseAmount(e.currentTarget.value));
+          if (/[%٪]/.test(e.currentTarget.value)) onPct?.();
         }}
       />
+      {hint && <small class="inv-hint">{hint}</small>}
     </label>
   );
 }
@@ -561,8 +563,17 @@ function Form({ start, isNew, message, book, onBack, onDone }: { start: Invoice;
         </summary>
         <div class="inv-three">
           <Amount label={S.shipping} value={inv.shipping} onChange={(shipping) => set({ shipping })} />
-          <Amount label={S.discount} value={inv.discount} onChange={(discount) => set({ discount })} />
-          <Amount label={S.deposit} value={inv.paid} onChange={(paid) => set({ paid })} />
+          <div class="inv-off">
+            <Amount label={S.discount} value={inv.discount} hint={inv.discountPct && x.discount ? t(S.discountIs, { n: cash(x.discount) }) : undefined} onChange={(discount) => set({ discount })} onPct={() => set({ discountPct: true })} />
+            <div class="inv-unit" role="radiogroup" aria-label={S.discountUnit}>
+              {[false, true].map((pct) => (
+                <button type="button" role="radio" key={String(pct)} aria-checked={!!inv.discountPct === pct} onClick={() => set({ discountPct: pct })}>
+                  {pct ? "%" : S.sym}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Amount label={S.deposit} value={inv.paid} hint={S.depositHint} onChange={(paid) => set({ paid })} />
         </div>
         <button type="button" class="inv-full" disabled={!x.total} onClick={() => set({ paid: x.total })}>
           ✅ {S.full}
@@ -650,13 +661,31 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
       t(S.text.head, { no: invoiceNo(inv.no), shop: shop.name }),
       ...inv.lines.map((l) => t(S.text.line, { name: l.name || S.paper.noName, qty: l.qty, sum: cash(lineTotal(l)) })),
       ...(x.shipping ? [`${S.paper.shipping}: ${cash(x.shipping)}`] : []),
-      ...(x.discount ? [`${S.paper.discount}: ${cash(x.discount)}`] : []),
+      ...(x.discount ? [`${S.paper.discount}${inv.discountPct ? ` ${inv.discount}%` : ""}: ${cash(x.discount)}`] : []),
       `${S.paper.total}: ${cash(x.total)}`,
       ...(x.paid && x.due ? [`${S.paper.paid}: ${cash(x.paid)}`, `${S.paper.due}: ${cash(x.due)}`] : []),
       ...(x.due && shop.pay ? [`${S.paper.payTo}: ${shop.pay}`] : []),
     ].join("\n");
+  const wa = (msg: string) => `https://wa.me/${waPhone(inv.phone)}?text=${encodeURIComponent(msg)}`;
   const remind = (msg: string) =>
-    `https://wa.me/${waPhone(inv.phone)}?text=${encodeURIComponent(t(msg, { name: inv.customer, no: invoiceNo(inv.no), due: cash(x.due), pay: shop.pay ? t(S.payLine, { pay: shop.pay }) : "", shop: shop.name }))}`;
+    wa(t(msg, { name: inv.customer, no: invoiceNo(inv.no), due: cash(x.due), pay: shop.pay ? t(S.payLine, { pay: shop.pay }) : "", shop: shop.name }));
+  // Phones: the share sheet sends the picture itself (a wa.me link can't carry one).
+  // Computers: copy the picture and open the customer's chat, so it only needs a paste.
+  const phoneLike = matchMedia("(pointer: coarse)").matches;
+  const [sent, setSent] = useState("");
+  const send = async () => {
+    if (!file) return;
+    track("share_click", { tool: toolId, what: "invoice" });
+    if (phoneLike) {
+      if (!canShareFile(file) || (await shareFile(file, shop.name)) === "failed") save();
+      return;
+    }
+    const copied = await copyImage(file);
+    if (!copied) save();
+    setSent(copied ? S.pasteNow : S.attachNow);
+    const to = waPhone(inv.phone);
+    window.open(to ? `https://wa.me/${to}` : "https://web.whatsapp.com/", "_blank", "noopener");
+  };
   const save = () => {
     if (!file) return;
     track("download_click", { tool: toolId });
@@ -675,19 +704,29 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
       <button
         class="btn btn--ok btn--giant inv-share"
         disabled={!file}
-        onClick={async () => {
-          if (!file) return;
-          track("share_click", { tool: toolId, what: "invoice" });
-          if (!canShareFile(file)) return save();
-          if ((await shareFile(file, shop.name)) === "failed") save();
-        }}
+        onClick={send}
       >
         <span>
           {S.share}
-          <small>{S.shareSub}</small>
+          <small>{phoneLike ? t(S.shareSub, { name: inv.customer || S.shareAny }) : S.shareSubPc}</small>
         </span>
       </button>
-      <div class="inv-two">
+      {sent && (
+        <p class="inv-sent" role="status">
+          {sent}
+        </p>
+      )}
+      <div class="inv-three inv-more">
+        <button
+          class="btn btn--paper"
+          disabled={!url}
+          onClick={async () => {
+            track("share_click", { tool: toolId, what: "print" });
+            if (!(await printImage(url))) toast(S.printNo, 6000);
+          }}
+        >
+          🖨️ {S.print}
+        </button>
         <button class="btn btn--paper" disabled={!file} onClick={save}>
           {S.download}
         </button>
@@ -700,6 +739,11 @@ function Ready({ inv, book, toolId, onBack, onChange, onShop, onEdit, onAnother,
           {S.copyText}
         </button>
       </div>
+      {waPhone(inv.phone) && (
+        <a class="inv-watext" href={wa(text())} target="_blank" rel="noopener" onClick={() => track("share_click", { tool: toolId, what: "invoice_text" })}>
+          💬 {t(S.waText, { name: inv.customer || S.shareAny })}
+        </a>
+      )}
 
       {x.due > 0 && (
         <section class="inv-panel inv-owes">
